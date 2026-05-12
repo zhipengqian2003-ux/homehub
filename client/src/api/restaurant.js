@@ -8,10 +8,6 @@ export function addRestaurant(name) {
   return request.post('/restaurants', { name })
 }
 
-export function updateRestaurant(id, name) {
-  return request.put(`/restaurants/${id}`, { name })
-}
-
 export function deleteRestaurant(id) {
   return request.delete(`/restaurants/${id}`)
 }

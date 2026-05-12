@@ -19,15 +19,6 @@ class RestaurantController {
     }
   }
 
-  async update(req, res) {
-    try {
-      const result = await restaurantService.update(req.params.id, req.body.name);
-      res.json(result);
-    } catch (e) {
-      res.status(400).json({ error: e.message });
-    }
-  }
-
   async toggleEnabled(req, res) {
     try {
       await restaurantService.toggleEnabled(req.params.id, req.body.enabled);

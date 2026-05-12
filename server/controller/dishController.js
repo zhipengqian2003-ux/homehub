@@ -10,20 +10,20 @@ class DishController {
     }
   }
 
+  async getEnabled(req, res) {
+    try {
+      const restaurantId = req.query.restaurantId || null;
+      const list = await dishService.getEnabled(req.userId, restaurantId);
+      res.json(list);
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  }
+
   async create(req, res) {
     try {
       const { restaurant_id, name, price } = req.body;
       const result = await dishService.create(restaurant_id, name, price);
-      res.json(result);
-    } catch (e) {
-      res.status(400).json({ error: e.message });
-    }
-  }
-
-  async update(req, res) {
-    try {
-      const { name, price } = req.body;
-      const result = await dishService.update(req.params.id, name, price);
       res.json(result);
     } catch (e) {
       res.status(400).json({ error: e.message });

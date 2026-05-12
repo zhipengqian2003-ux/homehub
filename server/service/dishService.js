@@ -5,6 +5,13 @@ class DishService {
     return await dishDao.findByRestaurantId(restaurantId);
   }
 
+  async getEnabled(userId, restaurantId) {
+    if (restaurantId) {
+      return await dishDao.findEnabledByUserAndRestaurant(userId, restaurantId);
+    }
+    return await dishDao.findEnabledByUserId(userId);
+  }
+
   async create(restaurantId, name, price) {
     if (!name || !name.trim()) {
       throw new Error('菜名不能为空');
@@ -13,13 +20,6 @@ class DishService {
       throw new Error('价格无效');
     }
     return await dishDao.create(restaurantId, name.trim(), Number(price));
-  }
-
-  async update(id, name, price) {
-    if (!name || !name.trim()) {
-      throw new Error('菜名不能为空');
-    }
-    return await dishDao.update(id, name.trim(), Number(price));
   }
 
   async toggleEnabled(id, enabled) {

@@ -1,7 +1,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { showToast } from 'vant'
 import { getRestaurants } from '../api/restaurant'
-import { getDishesByRestaurant } from '../api/dish'
+import { getEnabledDishes } from '../api/dish'
 import { lotteryRestaurant, lotteryDish } from '../api/lottery'
 
 export function useLottery() {
@@ -18,7 +18,7 @@ export function useLottery() {
   const prizes = computed(() => {
     const list = mode.value === 'restaurant'
       ? restaurants.value.filter(r => r.enabled)
-      : dishes.value.filter(d => d.enabled)
+      : dishes.value
     if (list.length === 0) {
       return [
         { fonts: [{ text: '暂无数据', top: '38%', fontSize: '14px', fontColor: '#999' }], background: '#f5f5f5' },
@@ -55,18 +55,8 @@ export function useLottery() {
 
   async function fetchDishes() {
     try {
-      if (selectedRestaurantId.value) {
-        const { data } = await getDishesByRestaurant(selectedRestaurantId.value)
-        const restaurant = restaurants.value.find(r => r.id === selectedRestaurantId.value)
-        dishes.value = data.map(d => ({ ...d, restaurant_name: restaurant?.name || '' }))
-      } else {
-        const allDishes = []
-        for (const r of restaurants.value) {
-          const { data } = await getDishesByRestaurant(r.id)
-          data.forEach(d => allDishes.push({ ...d, restaurant_name: r.name }))
-        }
-        dishes.value = allDishes
-      }
+      const { data } = await getEnabledDishes(selectedRestaurantId.value)
+      dishes.value = data
     } catch (e) {
       // ignore
     }
@@ -79,7 +69,7 @@ export function useLottery() {
 
     const enabledList = mode.value === 'restaurant'
       ? restaurants.value.filter(r => r.enabled)
-      : dishes.value.filter(d => d.enabled)
+      : dishes.value
 
     if (enabledList.length === 0) {
       showToast(mode.value === 'restaurant' ? '请先添加并启用饭店' : '请先添加并启用菜品')
@@ -107,7 +97,7 @@ export function useLottery() {
     if (pendingResult.value) {
       const enabledList = mode.value === 'restaurant'
         ? restaurants.value.filter(r => r.enabled)
-        : dishes.value.filter(d => d.enabled)
+        : dishes.value
       const index = enabledList.findIndex(item => item.id === pendingResult.value.id)
       wheelRef.value?.stop(index >= 0 ? index : 0)
     } else {

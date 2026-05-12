@@ -34,12 +34,6 @@ class RestaurantDao {
     return { id: result.insertId, user_id: userId, name, enabled: 1 };
   }
 
-  async update(id, name) {
-    const db = getPool();
-    await db.query('UPDATE restaurants SET name = ? WHERE id = ?', [name, id]);
-    return { id: Number(id), name };
-  }
-
   async toggleEnabled(id, enabled) {
     const db = getPool();
     await db.query('UPDATE restaurants SET enabled = ? WHERE id = ?', [enabled ? 1 : 0, id]);
