@@ -12,6 +12,9 @@ export function useLottery() {
   const pickedResult = ref(null)
   const pendingResult = ref(null)
   const wheelRef = ref(null)
+  const isSpinning = ref(false)
+  const showResult = ref(false)
+  const shouldStop = ref(false)
 
   const colors = ['#FFB3BA', '#FFDFBA', '#FFFFBA', '#BAFFC9', '#BAE1FF', '#E8BAFF', '#FFB3E6', '#B3FFE0']
 
@@ -62,11 +65,10 @@ export function useLottery() {
     }
   }
 
-  const isSpinning = ref(false)
-
   function onWheelStart() {
     if (isSpinning.value) return
 
+    // 开始
     const enabledList = mode.value === 'restaurant'
       ? restaurants.value.filter(r => r.enabled)
       : dishes.value
@@ -78,6 +80,7 @@ export function useLottery() {
 
     pickedResult.value = null
     isSpinning.value = true
+    shouldStop.value = false
     wheelRef.value?.play()
 
     const api = mode.value === 'restaurant'
@@ -86,23 +89,31 @@ export function useLottery() {
 
     api.then(({ data }) => {
       pendingResult.value = data
+      // 如果用户已经点了停止，立刻停
+      if (shouldStop.value) {
+        doStop()
+      }
     }).catch(e => {
       wheelRef.value?.stop(0)
       showToast(e.response?.data?.error || '抽奖失败')
     })
   }
 
-  function onStop() {
+  function stopWheel() {
     if (!isSpinning.value) return
+    shouldStop.value = true
     if (pendingResult.value) {
-      const enabledList = mode.value === 'restaurant'
-        ? restaurants.value.filter(r => r.enabled)
-        : dishes.value
-      const index = enabledList.findIndex(item => item.id === pendingResult.value.id)
-      wheelRef.value?.stop(index >= 0 ? index : 0)
-    } else {
-      showToast('结果还在路上，稍等一下再停')
+      doStop()
     }
+    // 如果结果还没回来，等 api.then 里会自动停
+  }
+
+  function doStop() {
+    const enabledList = mode.value === 'restaurant'
+      ? restaurants.value.filter(r => r.enabled)
+      : dishes.value
+    const index = enabledList.findIndex(item => item.id === pendingResult.value.id)
+    wheelRef.value?.stop(index >= 0 ? index : 0)
   }
 
   function onWheelEnd() {
@@ -110,18 +121,18 @@ export function useLottery() {
     if (!pendingResult.value) return
     pickedResult.value = pendingResult.value
     pendingResult.value = null
+    showResult.value = true
 
     if (mode.value === 'restaurant') {
-      showToast(`恭喜抽中：${pickedResult.value.name}`)
       selectedRestaurantId.value = pickedResult.value.id
-    } else {
-      showToast(`抽中：${pickedResult.value.name}（${pickedResult.value.restaurant_name} · ¥${pickedResult.value.price}）`)
     }
   }
 
   function switchMode(newMode) {
     mode.value = newMode
     pickedResult.value = null
+    pendingResult.value = null
+    isSpinning.value = false
     if (newMode === 'dish') {
       fetchDishes()
     }
@@ -149,13 +160,14 @@ export function useLottery() {
     pickedResult,
     wheelRef,
     isSpinning,
+    showResult,
     restaurants,
     selectedRestaurantId,
     restaurantOptions,
     switchMode,
     onWheelStart,
     onWheelEnd,
-    onStop,
+    stopWheel,
     onRestaurantFilterChange
   }
 }

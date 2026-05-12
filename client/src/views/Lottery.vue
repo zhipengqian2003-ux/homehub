@@ -6,10 +6,20 @@
     </div>
 
     <!-- 切换 Tab -->
-    <van-tabs v-model:active="activeTab" @change="onTabChange" class="mode-tabs" color="#ff9a9e" title-active-color="#ff9a9e">
-      <van-tab title="🏠 抽饭店" name="restaurant" />
-      <van-tab title="🍽️ 抽菜品" name="dish" />
-    </van-tabs>
+    <div class="tab-wrapper">
+      <div class="tab-bar">
+        <div
+          class="tab-item"
+          :class="{ active: activeTab === 'restaurant' }"
+          @click="onTabChange('restaurant')"
+        >🏠 抽饭店</div>
+        <div
+          class="tab-item"
+          :class="{ active: activeTab === 'dish' }"
+          @click="onTabChange('dish')"
+        >🍽️ 抽菜品</div>
+      </div>
+    </div>
 
     <!-- 菜品模式下的饭店筛选 -->
     <div v-if="mode === 'dish'" class="filter-bar">
@@ -26,9 +36,10 @@
     <div class="wheel-section">
       <div class="wheel-wrapper">
         <LuckyWheel
+          :key="mode"
           ref="wheelRef"
-          width="300px"
-          height="300px"
+          width="280px"
+          height="280px"
           :prizes="prizes"
           :blocks="blocks"
           :buttons="buttons"
@@ -36,42 +47,37 @@
           @start="onWheelStart"
           @end="onWheelEnd"
         />
-      </div>
-
-      <!-- 停止按钮 -->
-      <van-button
-        v-if="isSpinning"
-        type="warning"
-        round
-        block
-        size="large"
-        class="stop-btn"
-        @click="onStop"
-      >
-        🛑 停止
-      </van-button>
-
-      <!-- 结果展示 -->
-      <div v-if="pickedResult" class="result-card">
-        <template v-if="mode === 'restaurant'">
-          <span class="result-emoji">🎊</span>
-          <span class="result-label">抽中饭店</span>
-          <span class="result-name">{{ pickedResult.name }}</span>
-        </template>
-        <template v-else>
-          <span class="result-emoji">🎊</span>
-          <span class="result-label">抽中菜品</span>
-          <span class="result-name">{{ pickedResult.name }}</span>
-          <span class="result-detail">{{ pickedResult.restaurant_name }} · ¥{{ pickedResult.price }}</span>
-        </template>
+        <!-- 覆盖在转盘中间的按钮 -->
+        <div
+          class="center-btn"
+          :class="{ spinning: isSpinning }"
+          @click="isSpinning ? stopWheel() : onWheelStart()"
+        >
+          {{ isSpinning ? '停' : 'GO' }}
+        </div>
       </div>
     </div>
+
+    <!-- 结果弹窗 -->
+    <van-dialog
+      v-model:show="showResult"
+      :title="mode === 'restaurant' ? '🎊 抽中饭店' : '🎊 抽中菜品'"
+      confirm-button-text="好的"
+      confirm-button-color="#ff9a9e"
+    >
+      <div class="result-dialog">
+        <span class="result-name">{{ pickedResult?.name }}</span>
+        <span v-if="mode === 'dish' && pickedResult" class="result-detail">
+          {{ pickedResult.restaurant_name }} · ¥{{ pickedResult.price }}
+        </span>
+      </div>
+    </van-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { NavBar as VanNavBar, Tabs as VanTabs, Tab as VanTab, DropdownMenu as VanDropdownMenu, DropdownItem as VanDropdownItem, Button as VanButton } from 'vant'
+import { DropdownMenu as VanDropdownMenu, DropdownItem as VanDropdownItem, Dialog as VanDialog } from 'vant'
 import { LuckyWheel } from '@lucky-canvas/vue'
 import { useLottery } from '../composables/useLottery'
 
@@ -81,23 +87,25 @@ const {
   pickedResult,
   wheelRef,
   isSpinning,
+  showResult,
   selectedRestaurantId,
   restaurantOptions,
   switchMode,
   onWheelStart,
   onWheelEnd,
-  onStop,
+  stopWheel,
   onRestaurantFilterChange
 } = useLottery()
 
 const activeTab = ref('restaurant')
 
 function onTabChange(name) {
+  activeTab.value = name
   switchMode(name)
 }
 
 const blocks = [
-  { padding: '12px', background: '#ffecd2', borderRadius: '50%' }
+  { padding: '10px', background: '#ffecd2' }
 ]
 
 const wheelConfig = {
@@ -106,98 +114,131 @@ const wheelConfig = {
 }
 
 const buttons = [{
-  radius: '32%',
-  background: 'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)',
+  radius: '30%',
+  background: '#ff9a9e',
   pointer: true,
-  fonts: [{ text: 'GO', top: '-12px', fontSize: '18px', fontColor: '#fff', fontWeight: '700' }]
+  fonts: []
 }]
 </script>
 
 <style scoped>
 .lottery-page {
   background: linear-gradient(180deg, #fff5f5 0%, #ffecd2 100%);
-  min-height: 100%;
-  padding-bottom: 20px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .page-header {
   text-align: center;
-  padding: 20px 0 8px;
+  padding: 12px 0 4px;
+  flex-shrink: 0;
 }
 
 .header-emoji {
-  font-size: 36px;
+  font-size: 32px;
 }
 
 .page-header h2 {
-  font-size: 20px;
+  font-size: 18px;
   color: #4a3728;
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-weight: 700;
 }
 
-.mode-tabs {
-  margin-bottom: 0;
+.tab-wrapper {
+  padding: 8px 16px;
+  flex-shrink: 0;
+}
+
+.tab-bar {
+  display: flex;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 25px;
+  padding: 4px;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #7a5c4f;
+  transition: all 0.3s;
+}
+
+.tab-item.active {
+  background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255, 154, 158, 0.3);
 }
 
 .filter-bar {
-  padding: 8px 16px;
+  padding: 4px 16px;
+  flex-shrink: 0;
 }
 
 .wheel-section {
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 20px;
-  margin: 12px 16px;
-  padding: 24px 16px;
-  box-shadow: 0 4px 20px rgba(255, 154, 158, 0.15);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
 }
 
 .wheel-wrapper {
   display: flex;
   justify-content: center;
+  position: relative;
 }
 
-.stop-btn {
-  margin-top: 16px;
+.center-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 80px;
+  height: 80px;
+  margin-left: -40px;
+  margin-top: -40px;
+  border-radius: 50%;
+  z-index: 10;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+  box-shadow: 0 4px 12px rgba(255, 154, 158, 0.4);
+  transition: all 0.3s;
+}
+
+.center-btn.spinning {
   background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
-  border: none;
   color: #7a5c4f;
-  font-weight: 600;
-  font-size: 16px;
+  box-shadow: 0 4px 12px rgba(252, 182, 159, 0.4);
 }
 
-.result-card {
-  margin-top: 20px;
+.result-dialog {
   text-align: center;
-  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
-  border-radius: 16px;
   padding: 20px 16px;
-  color: #4a3728;
-}
-
-.result-emoji {
-  display: block;
-  font-size: 32px;
-  margin-bottom: 4px;
-}
-
-.result-label {
-  display: block;
-  font-size: 13px;
-  opacity: 0.7;
 }
 
 .result-name {
   display: block;
   font-size: 24px;
   font-weight: bold;
-  margin-top: 4px;
+  color: #4a3728;
 }
 
 .result-detail {
   display: block;
-  font-size: 13px;
-  opacity: 0.7;
-  margin-top: 6px;
+  font-size: 14px;
+  color: #7a5c4f;
+  margin-top: 8px;
 }
 </style>

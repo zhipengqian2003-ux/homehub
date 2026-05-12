@@ -13,6 +13,6 @@ module.exports = {
 
   jwt: {
     secret: 'dinner-lottery-secret-key-2026',
-    expiresIn: '7d'
+    expiresIn: '365d'
   }
 };
