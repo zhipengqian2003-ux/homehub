@@ -21,6 +21,6 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/dist/index.html'));
 });
 
-app.listen(config.server.port, () => {
-  console.log(`服务器运行在 http://localhost:${config.server.port}`);
+app.listen(config.port, () => {
+  console.log(`[${process.env.NODE_ENV || 'development'}] 服务器运行在 http://localhost:${config.port}`);
 });
