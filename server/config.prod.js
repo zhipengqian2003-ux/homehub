@@ -2,15 +2,15 @@ module.exports = {
   port: 3000,
 
   db: {
-    host: 'localhost',
+    host: "localhost",
     port: 3306,
-    user: 'root',
-    password: '888888',
-    database: 'dinner'
+    user: "root",
+    password: "Qzp20030704",
+    database: "dinner",
   },
 
   jwt: {
-    secret: 'dinner-prod-secret-key-2026-secure',
-    expiresIn: '365d'
-  }
+    secret: "dinner-prod-secret-key-2026-secure",
+    expiresIn: "365d",
+  },
 };
