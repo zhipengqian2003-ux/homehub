@@ -1,0 +1,7 @@
+services:
+  # 前端服务
+  dinner-frontend:
+    build: .
+    image: dinner-frontend:latest
+    container_name: dinner-frontend
+    restart: unless-stopped
