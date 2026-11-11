@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from "vue-router";
 
+const BASE_PATH = "/meal";
+
 const routes = [
+  { path: "/", redirect: "/lottery" }, // 访问 /meal/ → 跳到 /meal/lottery
   {
     path: "/login",
     name: "Login",
@@ -8,7 +11,7 @@ const routes = [
     meta: { noAuth: true },
   },
   {
-    path: "/",
+    path: "/lottery",
     name: "Lottery",
     component: () => import("../views/Lottery.vue"),
   },
@@ -21,7 +24,6 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory("/meal"),
-  // history: createWebHistory("/"),
   routes,
 });
 
