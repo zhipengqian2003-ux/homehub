@@ -1,0 +1,25 @@
+services:
+  # 后端服务（Spring Boot 版，替换原 Node 服务）
+  dinner-backend:
+    build: .
+    image: dinner-backend:latest
+    container_name: dinner-backend
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # 使用 application-prod.yml
+      SPRING_PROFILES_ACTIVE: prod
+      # 默认通过 Docker 网络中的 mysql 服务访问数据库；
+      # 如 MySQL 部署在宿主机，可设置 DB_HOST=host.docker.internal 后启动。
+      # Spring Boot 会自动把 SPRING_DATASOURCE_* 绑定到 spring.datasource.*
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${DB_HOST:-mysql}:3306/dinner?useSSL=false&serverTimezone=UTC"
+      SPRING_DATASOURCE_USERNAME: "${DB_USERNAME:-root}"
+      SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:-@Qzp20030704}"
+      APP_JWT_SECRET: "${JWT_SECRET:-dinner-prod-secret-key-2026-secure}"
+      # 接口路径前缀；默认 /meal，前端 /meal/api/** 可直接访问。
+      # 设为 / 则接口回到 /api/**。
+      SERVER_SERVLET_CONTEXT_PATH: "${API_CONTEXT_PATH:-/}"
+      JAVA_OPTS: "${JAVA_OPTS:--XX:MaxRAMPercentage=75.0}"
+      TZ: Asia/Shanghai

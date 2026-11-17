@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 Mapper 接口的全限定名一致 -->
+<mapper namespace="com.qianzhipeng.meal.mapper.RestaurantMapper">
+
+    <!--
+        后台列表：带每家饭店的菜品数量。
+        LEFT JOIN + GROUP BY 属于较复杂的查询，放在 XML 中维护；
+        接口里对应的方法只保留签名，不再写 @Select。
+    -->
+    <select id="findAllByUserId" resultType="Restaurant">
+        SELECT r.id,
+               r.user_id,
+               r.name,
+               r.enabled,
+               r.created_at,
+               COUNT(d.id) AS dish_count
+        FROM restaurants r
+                 LEFT JOIN dishes d ON r.id = d.restaurant_id
+        WHERE r.user_id = #{userId}
+        GROUP BY r.id, r.user_id, r.name, r.enabled, r.created_at
+        ORDER BY r.created_at DESC
+    </select>
+
+</mapper>

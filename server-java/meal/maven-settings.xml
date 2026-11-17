@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven 用户级配置：国内加速。
+
+  使用方式：
+  1. Docker 构建：Dockerfile 会把它复制到 /root/.m2/settings.xml，Maven 自动读取。
+  2. 本地构建：复制到用户目录，之后所有 mvn / mvnw 命令都会生效：
+       Linux / macOS / Git Bash:  cp maven-settings.xml ~/.m2/settings.xml
+       Windows CMD:               copy maven-settings.xml %USERPROFILE%\.m2\settings.xml
+     或者单次指定：./mvnw -s maven-settings.xml clean package -DskipTests
+
+  mirrorOf 为 * 表示所有仓库请求（包括插件下载）都走阿里云公共仓库。
+  如果公司/团队有私有 Nexus，请改成对应的 <mirrorOf> 或再加一个 mirror。
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+
+  <mirrors>
+    <mirror>
+      <id>aliyun-public</id>
+      <name>Aliyun Maven Public</name>
+      <url>https://maven.aliyun.com/repository/public</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+
+</settings>

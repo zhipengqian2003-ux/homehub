@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 Mapper 接口的全限定名一致 -->
+<mapper namespace="com.qianzhipeng.meal.mapper.DishMapper">
+
+    <!--
+        当前用户可用的菜品：菜品与饭店都必须处于启用状态。
+        restaurantId 为空时查询全部启用菜品，不为空时只查指定饭店。
+        <if> 属于典型的动态 SQL，放在 XML 中比注解中拼接字符串更清晰。
+    -->
+    <select id="findEnabled" resultType="Dish">
+        SELECT d.id,
+               d.restaurant_id,
+               d.name,
+               d.price,
+               d.enabled,
+               d.created_at,
+               r.name AS restaurant_name
+        FROM dishes d
+                 JOIN restaurants r ON d.restaurant_id = r.id
+        WHERE r.user_id = #{userId}
+          AND d.enabled = 1
+          AND r.enabled = 1
+        <if test="restaurantId != null">
+            AND d.restaurant_id = #{restaurantId}
+        </if>
+    </select>
+
+</mapper>
