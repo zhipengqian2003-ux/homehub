@@ -83,7 +83,7 @@ SERVER_SERVLET_CONTEXT_PATH=/ java -jar app.jar
 | `SERVER_SERVLET_CONTEXT_PATH` | `server.servlet.context-path` | `/meal`（默认），`/` 表示无前缀 |
 | `SERVER_PORT` | `server.port` | `3000` |
 
-数据库建表脚本见 `../server/init.sql`。
+数据库建表脚本见项目根目录的 `init.sql`。
 
 ### 常见启动错误：缺少环境变量
 

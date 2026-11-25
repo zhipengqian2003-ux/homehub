@@ -16,6 +16,11 @@ const routes = [
     component: () => import("../views/Lottery.vue"),
   },
   {
+    path: "/weight",
+    name: "Weight",
+    component: () => import("../views/Weight.vue"),
+  },
+  {
     path: "/admin",
     name: "Admin",
     component: () => import("../views/Admin.vue"),

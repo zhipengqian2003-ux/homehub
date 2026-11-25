@@ -3,7 +3,7 @@
 # 激活方式：
 #   SPRING_PROFILES_ACTIVE=test java -jar app.jar
 # 建议使用独立的 dinner_test 数据库，避免污染开发数据；
-# 首次使用前请先建库建表（可复制 ../server/init.sql，把 dinner 改为 dinner_test）。
+# 首次使用前请先建库建表（可复制项目根目录的 init.sql，把 dinner 改为 dinner_test）。
 # ============================================================
 
 spring:

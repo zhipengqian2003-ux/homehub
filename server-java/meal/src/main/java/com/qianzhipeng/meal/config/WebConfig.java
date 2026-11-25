@@ -41,6 +41,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns(
                         "/api/restaurants", "/api/restaurants/**",
                         "/api/dishes", "/api/dishes/**",
+                        "/api/weights", "/api/weights/**",
                         "/api/lottery", "/api/lottery/**");
     }
 }

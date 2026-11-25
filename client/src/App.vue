@@ -4,11 +4,17 @@
       <router-view />
     </div>
     <van-tabbar v-if="showTabbar" v-model="activeTab" route active-color="#ff9a9e" inactive-color="#c4a99a" class="cute-tabbar">
-      <van-tabbar-item to="/">
+      <van-tabbar-item to="/lottery">
         <template #icon>
           <span class="tab-emoji">🎰</span>
         </template>
         抽奖
+      </van-tabbar-item>
+      <van-tabbar-item to="/weight">
+        <template #icon>
+          <span class="tab-emoji">⚖️</span>
+        </template>
+        体重
       </van-tabbar-item>
       <van-tabbar-item to="/admin">
         <template #icon>
