@@ -1,5 +1,5 @@
 <template>
-  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
+  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
     <header class="call-header">
       <router-link class="call-brand" to="/" aria-label="HomeHub 视频首页">
         <span class="call-brand-mark">H</span>
@@ -116,6 +116,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MediaVideo from '../components/MediaVideo.vue'
 import { useVideoCall } from '../composables/useVideoCall'
+import { setCallPipEnabled } from '../native/callPip'
 
 const props = defineProps({
   room: {
@@ -154,6 +155,7 @@ const notice = ref('')
 const callPage = ref(null)
 const fullscreen = ref(false)
 const controlsVisible = ref(true)
+const pipMode = ref(false)
 const selectedRemoteId = ref('')
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
@@ -170,6 +172,7 @@ function syncFullscreen() {
 
 onMounted(() => {
   document.addEventListener('fullscreenchange', syncFullscreen)
+  window.addEventListener('homehub-pip-change', onPipChange)
   window.addEventListener('pointermove', revealChrome)
   window.addEventListener('keydown', revealChrome)
   scheduleChromeHide()
@@ -180,18 +183,25 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
   window.removeEventListener('pointermove', revealChrome)
   window.removeEventListener('keydown', revealChrome)
+  window.removeEventListener('homehub-pip-change', onPipChange)
   window.clearTimeout(chromeTimer)
   window.clearTimeout(noticeTimer)
+  setCallPipEnabled(false)
   hangUp()
 })
 
 watch(status, (value) => {
+  setCallPipEnabled(value === 'connected')
   if (value === 'connected') scheduleChromeHide()
   else {
     controlsVisible.value = true
     window.clearTimeout(chromeTimer)
   }
 })
+
+function onPipChange(event) {
+  pipMode.value = Boolean(event.detail?.active)
+}
 
 function scheduleChromeHide() {
   window.clearTimeout(chromeTimer)
@@ -260,6 +270,33 @@ function leave() {
   width: 100vw;
   height: 100dvh;
   background: var(--stage-bg);
+}
+
+.call-page.pip-mode {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  padding: 0;
+  background: #050609;
+}
+
+.pip-mode .call-header,
+.pip-mode .controls,
+.pip-mode .stage-topline,
+.pip-mode .participant-list,
+.pip-mode .self-preview {
+  display: none !important;
+}
+
+.pip-mode .call-stage {
+  padding: 0;
+}
+
+.pip-mode .remote-stage,
+.pip-mode .waiting-stage {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .call-header {
