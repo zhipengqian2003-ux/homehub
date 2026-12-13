@@ -35,7 +35,7 @@ public class MainActivity extends BridgeActivity {
         callPipEnabled = enabled;
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
-                    .setAspectRatio(new Rational(16, 9));
+                    .setAspectRatio(new Rational(9, 16));
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 params.setAutoEnterEnabled(enabled);
             }
@@ -50,7 +50,7 @@ public class MainActivity extends BridgeActivity {
                 && android.os.Build.VERSION.SDK_INT < 31) {
             enterPictureInPictureMode(
                     new PictureInPictureParams.Builder()
-                            .setAspectRatio(new Rational(16, 9))
+                            .setAspectRatio(new Rational(9, 16))
                             .build());
         }
     }

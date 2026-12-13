@@ -94,6 +94,8 @@ export function useVideoCall() {
   const errorMessage = ref('')
   const micEnabled = ref(true)
   const cameraEnabled = ref(true)
+  const cameraFacingMode = ref('user')
+  const cameraSwitching = ref(false)
 
   let socket = null
   let pingTimer = null
@@ -436,6 +438,76 @@ export function useVideoCall() {
     })
   }
 
+  async function switchCamera() {
+    const currentTrack = localStream.value?.getVideoTracks()[0]
+    if (!currentTrack) throw new Error('摄像头还没有准备好')
+    if (cameraSwitching.value) return
+
+    cameraSwitching.value = true
+    const previousStream = localStream.value
+    const audioTracks = previousStream.getAudioTracks()
+    const previousFacingMode = cameraFacingMode.value
+    const nextFacingMode = cameraFacingMode.value === 'user' ? 'environment' : 'user'
+    let replacementStream = null
+    let restored = false
+
+    async function acquireCamera(facingMode) {
+      return navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { exact: facingMode },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      })
+    }
+
+    async function replaceVideoSenders(track) {
+      const replacements = []
+      for (const pc of peerConnections.values()) {
+        const sender = pc.getSenders().find(item => item.track?.kind === 'video')
+        if (sender) replacements.push(sender.replaceTrack(track))
+      }
+      await Promise.all(replacements)
+    }
+
+    // Many phones expose only one active camera at a time. Release the old
+    // capture before opening the requested facing mode.
+    currentTrack.stop()
+    try {
+      replacementStream = await acquireCamera(nextFacingMode)
+      const replacementTrack = replacementStream.getVideoTracks()[0]
+      if (!replacementTrack) throw new Error('没有找到可切换的摄像头')
+
+      replacementTrack.contentHint = 'motion'
+      replacementTrack.enabled = cameraEnabled.value
+      await replaceVideoSenders(replacementTrack)
+      localStream.value = new MediaStream([...audioTracks, replacementTrack])
+      cameraFacingMode.value = nextFacingMode
+    } catch (error) {
+      replacementStream?.getTracks().forEach(track => track.stop())
+      try {
+        const restoreStream = await acquireCamera(previousFacingMode)
+        const restoreTrack = restoreStream.getVideoTracks()[0]
+        if (!restoreTrack) throw new Error('原摄像头不可用')
+        restoreTrack.enabled = cameraEnabled.value
+        await replaceVideoSenders(restoreTrack)
+        localStream.value = new MediaStream([...audioTracks, restoreTrack])
+        cameraFacingMode.value = previousFacingMode
+        restored = true
+      } catch {
+        await replaceVideoSenders(null).catch(() => {})
+        localStream.value = new MediaStream(audioTracks)
+        cameraEnabled.value = false
+      }
+      throw new Error(restored
+        ? '切换失败，已恢复原摄像头。请确认另一颗摄像头可用后重试。'
+        : '切换失败，原摄像头也无法恢复。请重新开启摄像头或重进房间。')
+    } finally {
+      cameraSwitching.value = false
+    }
+  }
+
   function hangUp() {
     if (status.value === 'closed' || status.value === 'idle') return
 
@@ -472,9 +544,12 @@ export function useVideoCall() {
     errorMessage,
     micEnabled,
     cameraEnabled,
+    cameraFacingMode,
+    cameraSwitching,
     start,
     hangUp,
     toggleMic,
-    toggleCamera
+    toggleCamera,
+    switchCamera
   }
 }

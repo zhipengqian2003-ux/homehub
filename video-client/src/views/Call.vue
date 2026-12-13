@@ -58,7 +58,17 @@
           </button>
         </div>
 
-        <div class="self-preview" :class="{ 'camera-disabled': !cameraEnabled }">
+        <div
+          class="self-preview"
+          :class="{ 'camera-disabled': !cameraEnabled, 'rear-camera': cameraFacingMode === 'environment', dragging: previewDragging }"
+          :style="previewPositionStyle"
+          @pointerdown="startPreviewDrag"
+          @pointermove="movePreviewDrag"
+          @pointerup="endPreviewDrag"
+          @pointercancel="endPreviewDrag"
+          @click.stop.prevent
+          @dblclick.stop.prevent
+        >
           <MediaVideo :stream="localStream" muted />
           <div v-if="!cameraEnabled" class="self-camera-off">摄像头已关闭</div>
           <span class="self-name">我 · {{ displayName }}</span>
@@ -73,7 +83,17 @@
           <p>把邀请链接发给对方，加入后视频会显示在这里</p>
           <button class="invite-cta" @click="copyInvite">复制邀请链接 <span>↗</span></button>
         </div>
-        <div class="waiting-self">
+        <div
+          class="waiting-self"
+          :class="{ 'rear-camera': cameraFacingMode === 'environment', dragging: previewDragging }"
+          :style="previewPositionStyle"
+          @pointerdown="startPreviewDrag"
+          @pointermove="movePreviewDrag"
+          @pointerup="endPreviewDrag"
+          @pointercancel="endPreviewDrag"
+          @click.stop.prevent
+          @dblclick.stop.prevent
+        >
           <MediaVideo :stream="localStream" muted />
           <span>我 · {{ displayName }}</span>
           <small v-if="!cameraEnabled">摄像头已关闭</small>
@@ -102,6 +122,10 @@
       <button class="control" :class="{ off: !cameraEnabled }" @click="toggleCamera">
         <span class="control-icon">{{ cameraEnabled ? '📷' : '🚫' }}</span>
         <span class="control-label">{{ cameraEnabled ? '关闭摄像头' : '开启摄像头' }}</span>
+      </button>
+      <button class="control switch-camera-control" :disabled="!localStream || cameraSwitching" aria-label="切换前后摄像头" @click="switchCameraView">
+        <span class="control-icon">{{ cameraSwitching ? '…' : '🔄' }}</span>
+        <span class="control-label">{{ cameraSwitching ? '切换中' : '切换镜头' }}</span>
       </button>
       <button class="control hangup" @click="leave">
         <span class="control-icon">📞</span>
@@ -135,10 +159,13 @@ const {
   errorMessage,
   micEnabled,
   cameraEnabled,
+  cameraFacingMode,
+  cameraSwitching,
   start,
   hangUp,
   toggleMic,
-  toggleCamera
+  toggleCamera,
+  switchCamera
 } = useVideoCall()
 
 const user = (() => {
@@ -157,14 +184,21 @@ const fullscreen = ref(false)
 const controlsVisible = ref(true)
 const pipMode = ref(false)
 const selectedRemoteId = ref('')
+const previewPosition = ref(null)
+const previewDragging = ref(false)
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
 )
 const activeRemoteIndex = computed(() =>
   Math.max(0, remotes.value.findIndex(remote => remote.id === activeRemote.value?.id))
 )
+const previewPositionStyle = computed(() => previewPosition.value
+  ? { left: `${previewPosition.value.left}px`, top: `${previewPosition.value.top}px`, right: 'auto', bottom: 'auto' }
+  : undefined
+)
 let noticeTimer = null
 let chromeTimer = null
+let previewDragState = null
 
 function syncFullscreen() {
   fullscreen.value = document.fullscreenElement === callPage.value
@@ -215,6 +249,58 @@ function revealChrome() {
   if (status.value === 'connected') scheduleChromeHide()
 }
 
+function startPreviewDrag(event) {
+  if (event.pointerType === 'touch' || window.innerWidth <= 640) return
+  const preview = event.currentTarget
+  const stage = preview.closest('.remote-stage, .waiting-stage')
+  if (!stage) return
+
+  const stageRect = stage.getBoundingClientRect()
+  const previewRect = preview.getBoundingClientRect()
+  previewDragState = {
+    pointerId: event.pointerId,
+    stageRect,
+    width: previewRect.width,
+    height: previewRect.height,
+    offsetX: event.clientX - previewRect.left,
+    offsetY: event.clientY - previewRect.top,
+    moved: false
+  }
+  preview.setPointerCapture(event.pointerId)
+  previewDragging.value = true
+}
+
+function movePreviewDrag(event) {
+  if (!previewDragState || event.pointerId !== previewDragState.pointerId) return
+  const drag = previewDragState
+  const left = Math.max(0, Math.min(
+    event.clientX - drag.stageRect.left - drag.offsetX,
+    drag.stageRect.width - drag.width
+  ))
+  const top = Math.max(0, Math.min(
+    event.clientY - drag.stageRect.top - drag.offsetY,
+    drag.stageRect.height - drag.height
+  ))
+  if (Math.abs(left - (previewPosition.value?.left ?? drag.stageRect.width - drag.width - 22)) > 3
+      || Math.abs(top - (previewPosition.value?.top ?? drag.stageRect.height - drag.height - 22)) > 3) {
+    drag.moved = true
+  }
+  previewPosition.value = { left, top }
+}
+
+function endPreviewDrag(event) {
+  if (!previewDragState || (event && event.pointerId !== previewDragState.pointerId)) return
+  try {
+    if (event?.currentTarget?.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  } catch {
+    // The browser may release capture automatically when the pointer leaves.
+  }
+  previewDragState = null
+  previewDragging.value = false
+}
+
 function showNotice(text) {
   notice.value = text
   window.clearTimeout(noticeTimer)
@@ -245,6 +331,15 @@ async function toggleFullscreen() {
     }
   } catch {
     showNotice('无法切换全屏，请检查浏览器权限')
+  }
+}
+
+async function switchCameraView() {
+  try {
+    await switchCamera()
+    showNotice(cameraFacingMode.value === 'environment' ? '已切换到后置摄像头' : '已切换到前置摄像头')
+  } catch (error) {
+    showNotice(error?.message || '切换摄像头失败，请检查摄像头权限')
   }
 }
 
@@ -297,6 +392,10 @@ function leave() {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+}
+
+.pip-mode .remote-stage :deep(.media-video) {
+  object-fit: cover;
 }
 
 .call-header {
@@ -568,11 +667,41 @@ function leave() {
   border-radius: 14px;
   background: #171b22;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
+  cursor: grab;
+  user-select: none;
+}
+
+.waiting-self {
+  cursor: grab;
+  user-select: none;
+}
+
+.self-preview.dragging,
+.waiting-self.dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.self-preview :deep(.media-video),
+.waiting-self :deep(.media-video) {
+  pointer-events: none;
+}
+
+@media (min-width: 641px) {
+  .self-preview,
+  .waiting-self {
+    touch-action: none;
+  }
 }
 
 .self-preview :deep(.media-video),
 .waiting-self :deep(.media-video) {
   transform: scaleX(-1);
+}
+
+.self-preview.rear-camera :deep(.media-video),
+.waiting-self.rear-camera :deep(.media-video) {
+  transform: none;
 }
 
 .self-name,
@@ -827,6 +956,10 @@ function leave() {
   font-size: 11px;
 }
 
+.switch-camera-control {
+  display: none;
+}
+
 .error-overlay {
   position: fixed;
   inset: 0;
@@ -984,7 +1117,8 @@ function leave() {
   .self-preview {
     right: 14px;
     bottom: calc(92px + env(safe-area-inset-bottom));
-    width: clamp(106px, 28vw, 148px);
+    width: clamp(92px, 27vw, 124px);
+    aspect-ratio: 9 / 16;
     border-radius: 11px;
   }
 
@@ -1022,7 +1156,8 @@ function leave() {
   .waiting-self {
     right: 14px;
     bottom: calc(92px + env(safe-area-inset-bottom));
-    width: clamp(106px, 28vw, 148px);
+    width: clamp(92px, 27vw, 124px);
+    aspect-ratio: 9 / 16;
     border-radius: 11px;
   }
 
@@ -1042,9 +1177,17 @@ function leave() {
     backdrop-filter: blur(18px);
   }
 
+  .switch-camera-control {
+    display: flex;
+  }
+
   .control-icon {
     width: 46px;
     height: 46px;
+  }
+
+  .switch-camera-control:disabled {
+    opacity: 0.45;
   }
 
   .chrome-hidden .call-header {
@@ -1094,6 +1237,8 @@ function leave() {
   .self-preview,
   .waiting-self {
     bottom: calc(62px + env(safe-area-inset-bottom));
+    width: clamp(112px, 23vw, 160px);
+    aspect-ratio: 16 / 10;
   }
 
   .control-icon {
