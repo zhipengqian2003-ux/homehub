@@ -1,6 +1,11 @@
 <template>
-  <div ref="callPage" class="call-page" :class="{ fullscreen }">
+  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
     <header class="call-header">
+      <router-link class="call-brand" to="/" aria-label="HomeHub 视频首页">
+        <span class="call-brand-mark">H</span>
+        <span>homehub <b>video</b></span>
+      </router-link>
+      <span class="header-divider"></span>
       <div class="room-block">
         <span class="room-label">房间</span>
         <strong class="room-id">{{ room }}</strong>
@@ -107,7 +112,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MediaVideo from '../components/MediaVideo.vue'
 import { useVideoCall } from '../composables/useVideoCall'
@@ -148,6 +153,7 @@ const displayName = (localStorage.getItem('videoName') || user?.username || '访
 const notice = ref('')
 const callPage = ref(null)
 const fullscreen = ref(false)
+const controlsVisible = ref(true)
 const selectedRemoteId = ref('')
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
@@ -156,6 +162,7 @@ const activeRemoteIndex = computed(() =>
   Math.max(0, remotes.value.findIndex(remote => remote.id === activeRemote.value?.id))
 )
 let noticeTimer = null
+let chromeTimer = null
 
 function syncFullscreen() {
   fullscreen.value = document.fullscreenElement === callPage.value
@@ -163,14 +170,40 @@ function syncFullscreen() {
 
 onMounted(() => {
   document.addEventListener('fullscreenchange', syncFullscreen)
+  window.addEventListener('pointermove', revealChrome)
+  window.addEventListener('keydown', revealChrome)
+  scheduleChromeHide()
   start(props.room, displayName)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
+  window.removeEventListener('pointermove', revealChrome)
+  window.removeEventListener('keydown', revealChrome)
+  window.clearTimeout(chromeTimer)
   window.clearTimeout(noticeTimer)
   hangUp()
 })
+
+watch(status, (value) => {
+  if (value === 'connected') scheduleChromeHide()
+  else {
+    controlsVisible.value = true
+    window.clearTimeout(chromeTimer)
+  }
+})
+
+function scheduleChromeHide() {
+  window.clearTimeout(chromeTimer)
+  chromeTimer = window.setTimeout(() => {
+    if (status.value === 'connected') controlsVisible.value = false
+  }, 2800)
+}
+
+function revealChrome() {
+  controlsVisible.value = true
+  if (status.value === 'connected') scheduleChromeHide()
+}
 
 function showNotice(text) {
   notice.value = text
@@ -215,6 +248,7 @@ function leave() {
 .call-page {
   --stage-bg: #080a0e;
   height: 100%;
+  height: 100dvh;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -236,6 +270,9 @@ function leave() {
   padding: 12px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   background: #0b0d12;
+  transition: max-height .28s ease, padding .28s ease, opacity .22s ease, transform .28s ease;
+  max-height: 72px;
+  overflow: hidden;
 }
 
 .room-block {
@@ -243,6 +280,43 @@ function leave() {
   align-items: baseline;
   gap: 8px;
   min-width: 0;
+}
+
+.call-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #e7e4ef;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.call-brand b {
+  color: #a9a2c9;
+  font-weight: 450;
+}
+
+.call-brand-mark {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 1px solid rgba(198, 180, 255, 0.32);
+  border-radius: 8px;
+  background: linear-gradient(145deg, #7966cb, #4c407f);
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.header-divider {
+  width: 1px;
+  height: 22px;
+  flex: 0 0 auto;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .room-label {
@@ -354,6 +428,7 @@ function leave() {
   padding: 16px 18px;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent);
   pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
 }
 
 .stage-person,
@@ -499,6 +574,7 @@ function leave() {
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
+  transition: opacity .22s ease, transform .22s ease;
 }
 
 .participant-list::-webkit-scrollbar {
@@ -641,6 +717,36 @@ function leave() {
   padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   background: #0b0d12;
+  max-height: 110px;
+  overflow: hidden;
+  transition: max-height .28s ease, padding .28s ease, opacity .22s ease, transform .28s ease;
+}
+
+.chrome-hidden .call-header {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-color: transparent;
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.chrome-hidden .controls {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-color: transparent;
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+
+.chrome-hidden .stage-topline,
+.chrome-hidden .participant-list {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
 }
 
 .control {
@@ -762,13 +868,38 @@ function leave() {
 }
 
 @media (max-width: 640px) {
+  .call-page {
+    position: relative;
+    height: 100dvh;
+    min-height: 100dvh;
+    background: #050609;
+  }
+
   .call-header {
-    gap: 8px;
+    position: absolute;
+    z-index: 6;
+    inset: env(safe-area-inset-top) 0 auto;
+    max-height: 62px;
     padding: 10px 12px;
+    gap: 8px;
+    border: 0;
+    background: linear-gradient(180deg, rgba(5, 6, 9, 0.78), transparent);
   }
 
   .room-id {
     font-size: 14px;
+  }
+
+  .call-brand {
+    font-size: 0;
+  }
+
+  .call-brand-mark {
+    font-size: 13px;
+  }
+
+  .header-divider {
+    height: 18px;
   }
 
   .status {
@@ -791,28 +922,38 @@ function leave() {
   }
 
   .call-stage {
-    padding: 8px;
+    padding: 0;
   }
 
-  .remote-stage,
+  .remote-stage {
+    border: 0;
+    border-radius: 0;
+    background: #050609;
+  }
+
+  .remote-stage :deep(.media-video) {
+    object-fit: cover;
+  }
+
   .waiting-stage {
-    border-radius: 14px;
+    border: 0;
+    border-radius: 0;
   }
 
   .stage-topline {
-    padding: 12px;
+    padding: calc(58px + env(safe-area-inset-top)) 12px 12px;
   }
 
   .self-preview {
-    right: 12px;
-    bottom: 14px;
-    width: clamp(116px, 31vw, 160px);
+    right: 14px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: clamp(106px, 28vw, 148px);
     border-radius: 11px;
   }
 
   .participant-list {
-    left: 10px;
-    bottom: 12px;
+    left: 12px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
     max-width: calc(100% - 145px);
   }
 
@@ -832,7 +973,7 @@ function leave() {
 
   .waiting-stage {
     align-items: flex-start;
-    padding: 12vh 16px 140px;
+    padding: calc(15vh + env(safe-area-inset-top)) 16px 170px;
   }
 
   .waiting-copy {
@@ -842,20 +983,39 @@ function leave() {
   }
 
   .waiting-self {
-    right: 12px;
-    bottom: 14px;
-    width: clamp(116px, 31vw, 160px);
+    right: 14px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: clamp(106px, 28vw, 148px);
     border-radius: 11px;
   }
 
   .controls {
+    position: absolute;
+    z-index: 6;
+    inset: auto 0 env(safe-area-inset-bottom);
     gap: clamp(18px, 7vw, 32px);
-    padding-top: 10px;
+    max-height: 100px;
+    padding: 10px 16px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 18px 18px 0 0;
+    background: linear-gradient(180deg, rgba(17, 19, 25, 0.82), rgba(10, 11, 15, 0.96));
+    backdrop-filter: blur(18px);
   }
 
   .control-icon {
-    width: 50px;
-    height: 50px;
+    width: 46px;
+    height: 46px;
+  }
+
+  .chrome-hidden .call-header {
+    transform: translateY(-115%);
+  }
+
+  .chrome-hidden .controls {
+    transform: translateY(115%);
   }
 }
 
@@ -882,9 +1042,21 @@ function leave() {
     padding: 6px 10px;
   }
 
+  .call-stage {
+    padding: 0;
+  }
+
+  .call-header {
+    padding: 5px 12px;
+  }
+
   .controls {
-    padding-top: 6px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    padding: 5px 16px 7px;
+  }
+
+  .self-preview,
+  .waiting-self {
+    bottom: calc(62px + env(safe-area-inset-bottom));
   }
 
   .control-icon {
