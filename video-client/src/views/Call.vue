@@ -1,8 +1,8 @@
 <template>
-  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
+  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode, 'remote-portrait': remotePortrait }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
     <header class="call-header">
       <router-link class="call-brand" to="/" aria-label="HomeHub 视频首页">
-        <span class="call-brand-mark">H</span>
+        <span class="call-brand-mark"><AppIcon name="video" /></span>
         <span>homehub <b>video</b></span>
       </router-link>
       <span class="header-divider"></span>
@@ -26,7 +26,7 @@
 
     <main class="call-stage">
       <section v-if="activeRemote" class="remote-stage" aria-label="对方视频画面">
-        <MediaVideo :key="activeRemote.id" :stream="activeRemote.stream" />
+        <MediaVideo :key="activeRemote.id" :stream="activeRemote.stream" @loadedmetadata="onRemoteVideoMetadata" />
         <div class="stage-topline">
           <div class="stage-person">
             <span class="live-indicator"></span>
@@ -116,19 +116,19 @@
 
     <footer v-if="status !== 'error'" class="controls">
       <button class="control" :class="{ off: !micEnabled }" @click="toggleMic">
-        <span class="control-icon">{{ micEnabled ? '🎤' : '🔇' }}</span>
+        <span class="control-icon"><AppIcon :name="micEnabled ? 'mic' : 'mic-off'" /></span>
         <span class="control-label">{{ micEnabled ? '静音' : '取消静音' }}</span>
       </button>
       <button class="control" :class="{ off: !cameraEnabled }" @click="toggleCamera">
-        <span class="control-icon">{{ cameraEnabled ? '📷' : '🚫' }}</span>
+        <span class="control-icon"><AppIcon :name="cameraEnabled ? 'camera' : 'camera-off'" /></span>
         <span class="control-label">{{ cameraEnabled ? '关闭摄像头' : '开启摄像头' }}</span>
       </button>
       <button class="control switch-camera-control" :disabled="!localStream || cameraSwitching" aria-label="切换前后摄像头" @click="switchCameraView">
-        <span class="control-icon">{{ cameraSwitching ? '…' : '🔄' }}</span>
+        <span class="control-icon"><AppIcon name="switch" /></span>
         <span class="control-label">{{ cameraSwitching ? '切换中' : '切换镜头' }}</span>
       </button>
       <button class="control hangup" @click="leave">
-        <span class="control-icon">📞</span>
+        <span class="control-icon"><AppIcon name="phone" /></span>
         <span class="control-label">挂断</span>
       </button>
     </footer>
@@ -149,6 +149,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AppIcon from '../components/AppIcon.vue'
 import MediaVideo from '../components/MediaVideo.vue'
 import { useVideoCall } from '../composables/useVideoCall'
 import { setCallPipEnabled } from '../native/callPip'
@@ -198,12 +199,16 @@ const selectedRemoteId = ref('')
 const previewPosition = ref(null)
 const previewDragging = ref(false)
 const selfViewerOpen = ref(false)
+const remotePortrait = ref(false)
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
 )
 const activeRemoteIndex = computed(() =>
   Math.max(0, remotes.value.findIndex(remote => remote.id === activeRemote.value?.id))
 )
+watch(() => activeRemote.value?.id, () => {
+  remotePortrait.value = false
+})
 const previewPositionStyle = computed(() => previewPosition.value
   ? { left: `${previewPosition.value.left}px`, top: `${previewPosition.value.top}px`, right: 'auto', bottom: 'auto' }
   : undefined
@@ -329,6 +334,10 @@ function handleSelfViewerKey(event) {
   if (event.key === 'Escape' && selfViewerOpen.value) closeSelfViewer()
 }
 
+function onRemoteVideoMetadata({ width, height }) {
+  remotePortrait.value = height > width
+}
+
 function showNotice(text) {
   notice.value = text
   window.clearTimeout(noticeTimer)
@@ -423,6 +432,10 @@ function leave() {
 }
 
 .pip-mode .remote-stage :deep(.media-video) {
+  object-fit: contain;
+}
+
+.pip-mode.remote-portrait .remote-stage :deep(.media-video) {
   object-fit: cover;
 }
 
@@ -469,11 +482,16 @@ function leave() {
   height: 27px;
   place-items: center;
   border: 1px solid rgba(198, 180, 255, 0.32);
-  border-radius: 8px;
+  border-radius: 10px;
   background: linear-gradient(145deg, #7966cb, #4c407f);
   color: white;
   font-size: 13px;
   font-weight: 800;
+}
+
+.call-brand-mark :deep(.app-icon) {
+  width: 16px;
+  height: 16px;
 }
 
 .header-divider {
@@ -545,7 +563,7 @@ function leave() {
 .ghost-btn {
   flex-shrink: 0;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.05);
   color: #c6cad2;
@@ -966,6 +984,11 @@ function leave() {
   transition: all 0.2s;
 }
 
+.control-icon :deep(.app-icon) {
+  width: 23px;
+  height: 23px;
+}
+
 .control:hover .control-icon {
   border-color: rgba(255, 255, 255, 0.26);
 }
@@ -1194,6 +1217,10 @@ function leave() {
   }
 
   .remote-stage :deep(.media-video) {
+    object-fit: contain;
+  }
+
+  .remote-portrait .remote-stage :deep(.media-video) {
     object-fit: cover;
   }
 

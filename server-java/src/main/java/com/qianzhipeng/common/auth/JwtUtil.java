@@ -24,10 +24,10 @@ public class JwtUtil {
 
     /**
      * @param secret           签名密钥，由 application.yml 的 app.jwt.secret 注入
-     * @param expiresInSeconds token 有效期（秒），默认一年
+     * @param expiresInSeconds token 有效期（秒），默认十年
      */
     public JwtUtil(@Value("${app.jwt.secret}") String secret,
-                   @Value("${app.jwt.expires-in-seconds:31536000}") long expiresInSeconds) {
+                   @Value("${app.jwt.expires-in-seconds:315360000}") long expiresInSeconds) {
         this.algorithm = Algorithm.HMAC256(secret);
         this.verifier = JWT.require(algorithm).build();
         this.expiresInSeconds = expiresInSeconds;

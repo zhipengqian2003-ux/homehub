@@ -32,4 +32,4 @@ mybatis:
 app:
   jwt:
     # 具体密钥在 application-dev.yml / application-prod.yml 中配置
-    expires-in-seconds: 31536000
+    expires-in-seconds: 315360000

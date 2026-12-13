@@ -11,6 +11,6 @@ module.exports = {
 
   jwt: {
     secret: "dinner-prod-secret-key-2026-secure",
-    expiresIn: "365d",
+    expiresIn: "3650d",
   },
 };

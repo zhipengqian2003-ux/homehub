@@ -1,5 +1,5 @@
 <template>
-  <video ref="videoEl" class="media-video" autoplay playsinline :muted="muted"></video>
+  <video ref="videoEl" class="media-video" autoplay playsinline :muted="muted" @loadedmetadata="onLoadedMetadata"></video>
 </template>
 
 <script setup>
@@ -15,8 +15,14 @@ const props = defineProps({
     default: false
   }
 })
+const emit = defineEmits(['loadedmetadata'])
 
 const videoEl = ref(null)
+
+function onLoadedMetadata() {
+  const el = videoEl.value
+  if (el) emit('loadedmetadata', { width: el.videoWidth, height: el.videoHeight })
+}
 
 function attach(stream) {
   const el = videoEl.value
