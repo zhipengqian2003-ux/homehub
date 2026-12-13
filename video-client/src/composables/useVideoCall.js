@@ -99,6 +99,8 @@ export function useVideoCall() {
 
   let socket = null
   let pingTimer = null
+  let qualityTimer = null
+  let adjustingQuality = false
   const peerConnections = new Map()
   const pendingCandidates = new Map()
 
@@ -154,7 +156,10 @@ export function useVideoCall() {
     const stream = localStream.value
     if (stream) {
       for (const track of stream.getTracks()) {
-        pc.addTrack(track, stream)
+        const sender = pc.addTrack(track, stream)
+        if (track.kind === 'video') {
+          setVideoSenderQuality(sender, 8_000_000, 1)
+        }
       }
     }
 
@@ -336,6 +341,70 @@ export function useVideoCall() {
     pingTimer = window.setInterval(() => send({ type: 'ping' }), 25000)
   }
 
+  async function setVideoSenderQuality(sender, maxBitrate, scale) {
+    try {
+      const parameters = sender.getParameters()
+      if (!parameters.encodings?.length) return
+      const encoding = parameters.encodings[0]
+      const targetScale = Math.max(1, scale)
+      if (encoding.maxBitrate === maxBitrate
+          && Math.abs((encoding.scaleResolutionDownBy || 1) - targetScale) < 0.05
+          && encoding.maxFramerate === 60) return
+      encoding.maxBitrate = maxBitrate
+      encoding.maxFramerate = 60
+      encoding.scaleResolutionDownBy = targetScale
+      await sender.setParameters(parameters)
+    } catch {
+      // Encoders that do not expose these controls still use WebRTC congestion control.
+    }
+  }
+
+  function startQualityMonitor() {
+    stopQualityMonitor()
+    qualityTimer = window.setInterval(adjustVideoQuality, 3000)
+  }
+
+  function stopQualityMonitor() {
+    if (qualityTimer) {
+      window.clearInterval(qualityTimer)
+      qualityTimer = null
+    }
+  }
+
+  async function adjustVideoQuality() {
+    if (adjustingQuality) return
+    adjustingQuality = true
+    try {
+      for (const pc of peerConnections.values()) {
+        const sender = pc.getSenders().find(item => item.track?.kind === 'video')
+        if (!sender || pc.connectionState === 'closed') continue
+        const stats = await pc.getStats()
+        const transport = [...stats.values()].find(report =>
+          report.type === 'transport' && report.selectedCandidatePairId
+        )
+        const pair = (transport && stats.get(transport.selectedCandidatePairId))
+          || [...stats.values()].find(report =>
+            report.type === 'candidate-pair' && report.state === 'succeeded' && report.nominated
+          )
+        const availableBitrate = pair?.availableOutgoingBitrate
+        if (!Number.isFinite(availableBitrate) || availableBitrate <= 0) continue
+
+        let scale = 1
+        if (availableBitrate < 450_000) scale = 3
+        else if (availableBitrate < 800_000) scale = 2.2
+        else if (availableBitrate < 1_400_000) scale = 1.7
+        else if (availableBitrate < 2_400_000) scale = 1.35
+        else if (availableBitrate < 4_500_000) scale = 1.12
+        const maxBitrate = Math.max(350_000, Math.min(8_000_000, Math.floor(availableBitrate * 0.92)))
+        await setVideoSenderQuality(sender, maxBitrate, scale)
+      }
+    } catch {
+      // A stats sample may disappear while a peer is disconnecting.
+    } finally {
+      adjustingQuality = false
+    }
+  }
+
   function stopPing() {
     if (pingTimer) {
       window.clearInterval(pingTimer)
@@ -352,6 +421,7 @@ export function useVideoCall() {
     }
 
     socket = new WebSocket(signalingUrl(token))
+    startQualityMonitor()
 
     socket.onopen = () => {
       setStatus('waiting')
@@ -402,8 +472,9 @@ export function useVideoCall() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 60, max: 60 },
           facingMode: 'user'
         },
         audio: audioConstraints()
@@ -455,8 +526,9 @@ export function useVideoCall() {
       return navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { exact: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          frameRate: { ideal: 60, max: 60 }
         },
         audio: false
       })
@@ -515,6 +587,7 @@ export function useVideoCall() {
       send({ type: 'leave' })
     }
     stopPing()
+    stopQualityMonitor()
 
     if (socket) {
       socket.onopen = null

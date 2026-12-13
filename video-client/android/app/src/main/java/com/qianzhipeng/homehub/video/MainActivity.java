@@ -80,4 +80,5 @@ public class MainActivity extends BridgeActivity {
         controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     }
+
 }

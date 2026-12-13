@@ -66,7 +66,7 @@
           @pointermove="movePreviewDrag"
           @pointerup="endPreviewDrag"
           @pointercancel="endPreviewDrag"
-          @click.stop.prevent
+          @click.stop="openSelfViewer"
           @dblclick.stop.prevent
         >
           <MediaVideo :stream="localStream" muted />
@@ -91,7 +91,7 @@
           @pointermove="movePreviewDrag"
           @pointerup="endPreviewDrag"
           @pointercancel="endPreviewDrag"
-          @click.stop.prevent
+          @click.stop="openSelfViewer"
           @dblclick.stop.prevent
         >
           <MediaVideo :stream="localStream" muted />
@@ -132,6 +132,17 @@
         <span class="control-label">挂断</span>
       </button>
     </footer>
+
+    <teleport to="body">
+      <div v-if="selfViewerOpen" class="self-viewer" role="dialog" aria-modal="true" aria-label="我的视频预览" @click.self="closeSelfViewer">
+        <button class="self-viewer-close" aria-label="关闭放大预览" @click="closeSelfViewer">×</button>
+        <div class="self-viewer-video" :class="{ 'rear-camera': cameraFacingMode === 'environment' }">
+          <MediaVideo :stream="localStream" muted />
+          <div v-if="!cameraEnabled" class="self-viewer-off">摄像头已关闭</div>
+          <span class="self-viewer-name">我 · {{ displayName }}</span>
+        </div>
+      </div>
+    </teleport>
   </div>
 </template>
 
@@ -186,6 +197,7 @@ const pipMode = ref(false)
 const selectedRemoteId = ref('')
 const previewPosition = ref(null)
 const previewDragging = ref(false)
+const selfViewerOpen = ref(false)
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
 )
@@ -209,6 +221,7 @@ onMounted(() => {
   window.addEventListener('homehub-pip-change', onPipChange)
   window.addEventListener('pointermove', revealChrome)
   window.addEventListener('keydown', revealChrome)
+  window.addEventListener('keydown', handleSelfViewerKey)
   scheduleChromeHide()
   start(props.room, displayName)
 })
@@ -217,6 +230,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
   window.removeEventListener('pointermove', revealChrome)
   window.removeEventListener('keydown', revealChrome)
+  window.removeEventListener('keydown', handleSelfViewerKey)
   window.removeEventListener('homehub-pip-change', onPipChange)
   window.clearTimeout(chromeTimer)
   window.clearTimeout(noticeTimer)
@@ -299,6 +313,20 @@ function endPreviewDrag(event) {
   }
   previewDragState = null
   previewDragging.value = false
+}
+
+function openSelfViewer() {
+  if (window.innerWidth <= 640 || window.matchMedia('(pointer: coarse)').matches) {
+    selfViewerOpen.value = true
+  }
+}
+
+function closeSelfViewer() {
+  selfViewerOpen.value = false
+}
+
+function handleSelfViewerKey(event) {
+  if (event.key === 'Escape' && selfViewerOpen.value) closeSelfViewer()
 }
 
 function showNotice(text) {
@@ -1035,6 +1063,70 @@ function leave() {
 .toast-leave-to {
   opacity: 0;
   transform: translate(-50%, -10px);
+}
+
+.self-viewer {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #030405;
+}
+
+.self-viewer-video {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #030405;
+}
+
+.self-viewer-video :deep(.media-video) {
+  object-fit: contain;
+  transform: scaleX(-1);
+}
+
+.self-viewer-video.rear-camera :deep(.media-video) {
+  transform: none;
+}
+
+.self-viewer-name {
+  position: absolute;
+  right: 18px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 18px;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.self-viewer-off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 7, 11, 0.84);
+  color: #e2e4e9;
+}
+
+.self-viewer-close {
+  position: absolute;
+  z-index: 2;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 16px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(20, 22, 28, 0.7);
+  color: white;
+  font-size: 28px;
+  line-height: 1;
 }
 
 @media (max-width: 640px) {

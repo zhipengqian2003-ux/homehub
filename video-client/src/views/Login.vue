@@ -9,30 +9,9 @@
     </header>
 
     <main class="auth-layout">
-      <section class="welcome-panel">
-        <div class="welcome-copy">
-          <span class="section-kicker">HOMEHUB · VIDEO</span>
-          <h1>把每一次见面，<br /><em>放进熟悉的房间。</em></h1>
-          <p>输入房间号，和家人朋友面对面聊一会儿。</p>
-        </div>
-        <div class="visual-scene" aria-hidden="true">
-          <div class="scene-glow"></div>
-          <div class="scene-window">
-            <div class="scene-window-top"><i></i><i></i><i></i><span>周末 · 家庭房间</span></div>
-            <div class="scene-person person-one"><b>林</b><span>好久不见</span></div>
-            <div class="scene-person person-two"><b>安</b></div>
-            <div class="scene-self"><b>你</b></div>
-            <span class="scene-wave wave-one"></span><span class="scene-wave wave-two"></span>
-          </div>
-          <div class="scene-caption"><span class="scene-live"></span> 画面只属于你们</div>
-        </div>
-        <div class="welcome-foot"><span>01</span><span class="foot-rule"></span><span>简单 · 安心 · 即刻开始</span></div>
-      </section>
-
       <section class="login-panel">
         <div class="panel-heading">
-          <span class="panel-icon">↗</span>
-          <span class="section-kicker">YOUR SPACE</span>
+          <span class="section-kicker">HOMEHUB VIDEO · 账号</span>
           <h2>{{ mode === 'login' ? '欢迎回来' : '创建账号' }}</h2>
           <p>{{ mode === 'login' ? '登录后继续你的视频通话' : '注册后即可创建或加入房间' }}</p>
         </div>
@@ -77,7 +56,7 @@
       </section>
     </main>
 
-    <footer class="app-footer"><span>HOMEHUB VIDEO</span><span>为重要的人，留一扇窗口</span></footer>
+    <footer class="app-footer"><span>HOMEHUB VIDEO</span><span>使用 HomeHub 账号继续</span></footer>
   </div>
 </template>
 
@@ -169,11 +148,10 @@ async function submit() {
 
 .auth-layout {
   display: grid;
-  width: min(100%, 1160px);
+  width: min(100%, 430px);
   flex: 1 0 auto;
   align-items: center;
-  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.74fr);
-  gap: clamp(56px, 9vw, 140px);
+  grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
   padding: 50px 0 58px;
 }
@@ -223,16 +201,16 @@ async function submit() {
 
 @media (max-width: 850px) {
   .auth-shell { padding: 0 28px; }
-  .auth-layout { grid-template-columns: minmax(0, .9fr) minmax(330px, .8fr); gap: 34px; }
+  .auth-layout { grid-template-columns: minmax(0, 1fr); }
   .visual-scene { height: 220px; margin-top: 28px; }
   .welcome-copy h1 { font-size: clamp(32px, 4vw, 43px); }
 }
 
 @media (max-width: 680px) {
-  .auth-shell { min-height: 100%; padding: 0 18px; }
+  .auth-shell { width: 100%; height: 100dvh; min-height: 0; padding: 0 18px; }
   .app-bar { height: 62px; }
   .bar-caption { font-size: 10px; }
-  .auth-layout { width: 100%; align-content: start; grid-template-columns: 1fr; gap: 16px; padding: 22px 0 24px; }
+  .auth-layout { width: 100%; min-height: 0; align-content: start; grid-template-columns: 1fr; gap: 16px; padding: 22px 0 24px; }
   .welcome-copy { text-align: center; }.welcome-copy h1 { margin: 13px 0 8px; font-size: clamp(28px, 8vw, 38px); }.welcome-copy p { font-size: 13px; }
   .visual-scene { display: none; }.welcome-foot { justify-content: center; margin-top: 16px; }
   .login-panel { max-width: 460px; justify-self: center; padding: 24px 20px; }
@@ -253,4 +231,21 @@ async function submit() {
   .auth-layout { padding-top: 24px; padding-bottom: 28px; }
   .visual-scene { height: 190px; margin-top: 22px; }
 }
+
+@media (max-height: 600px) and (pointer: coarse) {
+  .auth-shell { height: 100dvh; min-height: 0; padding-inline: 18px; }
+  .app-bar { height: 50px; }
+  .auth-layout { min-height: 0; grid-template-columns: 1fr; align-content: center; padding: 8px 0; }
+  .welcome-panel { display: none; }
+  .login-panel { width: min(100%, 430px); justify-self: center; padding: 15px 20px; }
+  .panel-heading { margin-bottom: 12px; }
+  .panel-heading h2 { margin-top: 6px; font-size: 22px; }
+  .mode-switch { margin-bottom: 12px; }
+  .auth-form { gap: 10px; }
+  .field input { height: 40px; }
+  .primary-btn { height: 42px; }
+  .privacy-note { margin-top: 11px; padding-top: 9px; }
+  .app-footer { min-height: 32px; }
+}
+
 </style>
