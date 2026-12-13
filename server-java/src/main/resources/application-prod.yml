@@ -1,0 +1,35 @@
+# ============================================================
+# 生产环境
+# 激活方式：
+#   SPRING_PROFILES_ACTIVE=prod java -jar app.jar
+#   docker compose up -d（compose.yml 已设置 SPRING_PROFILES_ACTIVE=prod）
+# 下面的连接信息与密钥都必须通过环境变量提供，缺少时启动失败。
+# ============================================================
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+server:
+  servlet:
+    # 统一前缀：后端 context-path、前端部署 base、接口/WS 地址共用 API_PREFIX。
+    # 默认 /homehub，即 meal 接口为 /homehub/api/meal/**、
+    # video 接口为 /homehub/api/video/**、信令为 /homehub/api/ws；
+    # 设为空或 / 则回到 /api/meal/**、/api/video/**、/api/ws。
+    context-path: ${API_PREFIX:/homehub}
+
+app:
+  jwt:
+    # 生产必须显式提供，避免误用开发密钥
+    secret: ${APP_JWT_SECRET}
+
+logging:
+  level:
+    root: info
+    com.qianzhipeng: info

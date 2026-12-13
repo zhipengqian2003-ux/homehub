@@ -1,0 +1,28 @@
+services:
+  # 后端服务（Spring Boot 版，同时提供 dinner 接口与视频通话信令）
+  homehub-backend:
+    build: .
+    image: homehub-backend:latest
+    container_name: homehub-backend
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # 使用 application-prod.yml
+      SPRING_PROFILES_ACTIVE: prod
+      # 默认通过 Docker 网络中的 mysql 服务访问数据库；
+      # 如 MySQL 部署在宿主机，可设置 DB_HOST=host.docker.internal 后启动。
+      # Spring Boot 会自动把 SPRING_DATASOURCE_* 绑定到 spring.datasource.*
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${DB_HOST:-mysql}:3306/dinner?useSSL=false&serverTimezone=UTC"
+      SPRING_DATASOURCE_USERNAME: "${DB_USERNAME:-root}"
+      SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:-@Qzp20030704}"
+      APP_JWT_SECRET: "${JWT_SECRET:-dinner-prod-secret-key-2026-secure}"
+      # 统一前缀；默认 /homehub，前端访问 /homehub/、
+      # meal 接口 /homehub/api/meal/**、video 接口 /homehub/api/video/**、
+      # 信令 /homehub/api/ws。
+      # 设为空或 / 则整体回到根路径（/api/meal/**、/api/video/**、/api/ws）。
+      # 用 ${API_PREFIX-/homehub}（`-` 而非 `:-`），这样显式传空值也能表示“无前缀”。
+      API_PREFIX: "${API_PREFIX-/homehub}"
+      JAVA_OPTS: "${JAVA_OPTS:--XX:MaxRAMPercentage=75.0}"
+      TZ: Asia/Shanghai

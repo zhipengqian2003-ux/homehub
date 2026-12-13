@@ -22,6 +22,12 @@
         </template>
         管理
       </van-tabbar-item>
+      <van-tabbar-item to="/settings">
+        <template #icon>
+          <span class="tab-emoji">🔧</span>
+        </template>
+        设置
+      </van-tabbar-item>
     </van-tabbar>
   </div>
 </template>

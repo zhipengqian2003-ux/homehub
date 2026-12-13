@@ -1,0 +1,32 @@
+# ============================================================
+# 开发环境（默认激活）
+# 启动方式：
+#   ./mvnw spring-boot:run
+#   java -jar app/target/app-0.0.1-SNAPSHOT.jar
+# ============================================================
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/dinner?useSSL=false&serverTimezone=UTC
+    username: root
+    # YAML 中以 @ 开头的值需要加引号
+    password: '@Qzp20030704'
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+
+server:
+  servlet:
+    # 统一前缀 API_PREFIX，默认 /homehub：meal 接口 /homehub/api/meal、
+    # video 接口 /homehub/api/video、信令 /homehub/api/ws。
+    # 设为空或 / 则无外层前缀（/api/meal、/api/video、/api/ws）。
+    context-path: ${API_PREFIX:/homehub}
+
+app:
+  jwt:
+    # 与 Node 版 config.dev.js 一致，旧 token 仍然有效
+    secret: dinner-dev-secret-key-2026
+
+logging:
+  level:
+    com.qianzhipeng: debug

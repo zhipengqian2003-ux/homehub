@@ -1,9 +1,10 @@
 import { createRouter, createWebHistory } from "vue-router";
 
-const BASE_PATH = "/meal";
+// 跟随 Vite 的 base（由 API_PREFIX 决定）：开发为 "/"，生产为 "/homehub/"
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
 const routes = [
-  { path: "/", redirect: "/lottery" }, // 访问 /meal/ → 跳到 /meal/lottery
+  { path: "/", redirect: "/lottery" }, // 访问 <BASE_PATH>/ → 跳到 <BASE_PATH>/lottery
   {
     path: "/login",
     name: "Login",
@@ -25,10 +26,15 @@ const routes = [
     name: "Admin",
     component: () => import("../views/Admin.vue"),
   },
+  {
+    path: "/settings",
+    name: "Settings",
+    component: () => import("../views/Settings.vue"),
+  },
 ];
 
 const router = createRouter({
-  history: createWebHistory("/meal"),
+  history: createWebHistory(BASE_PATH),
   routes,
 });
 

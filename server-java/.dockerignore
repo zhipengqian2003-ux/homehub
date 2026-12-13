@@ -1,0 +1,18 @@
+# 各模块的构建产物
+**/target
+target
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+*.log
+*.tar
+HELP.md
+README.md
+Dockerfile
+.dockerignore
+compose.yml
+mvnw
+mvnw.cmd
+.mvn
