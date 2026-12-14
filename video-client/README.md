@@ -117,7 +117,19 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 - 首次进入通话会请求相机/麦克风运行时权限，`AndroidManifest.xml` 已声明 `CAMERA`、`RECORD_AUDIO`、`MODIFY_AUDIO_SETTINGS`。
 - 只改 Web 代码时也要重新 `npm run build:android`（或先 `npm run sync:android`，再用 Android Studio 运行）。
 
-## 生产部署
+## Docker 构建与部署
+
+本目录有独立的 `Dockerfile` 和 `compose.yml`，只负责视频前端。前端容器接入外层 Nginx 使用的共享 Docker 网络 `proxy-network`，由外层 Nginx 按 `/video/` 转发页面，并将 `/homehub/api/video/`、`/homehub/api/ws` 转发给 Java 后端。后端和前端仍各自使用自己的 Compose 文件。
+
+先确认网络管理项目已创建 `proxy-network` 和 `database-network`，在 `server-java/` 按该目录 README 配好 `.env` 并启动后端，再在本目录执行：
+
+```bash
+docker compose up -d --build
+```
+
+视频网页通过外层 Nginx 访问：`http://服务器地址/video/`。视频前端容器不直接映射宿主机端口。
+
+在服务器部署时，本地分别构建后将 `homehub-backend:latest` 与 `homehub-video-frontend:latest` 镜像传到服务器；服务器每个项目目录保留单独 Compose 文件，去掉 `build` 后使用已载入镜像启动。外层 Nginx 需要把 `/video/` 转发到 `homehub-video-frontend:80`，把 `/homehub/api/video/` 与 `/homehub/api/ws` 转发到 Java 后端。浏览器摄像头/麦克风在非 localhost 地址需要 HTTPS。
 
 构建：
 

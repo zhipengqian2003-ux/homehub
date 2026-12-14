@@ -1,0 +1,13 @@
+services:
+  video-frontend:
+    build: .
+    image: homehub-video-frontend:latest
+    container_name: homehub-video-frontend
+    restart: unless-stopped
+    networks:
+      - proxy-network
+
+networks:
+  proxy-network:
+    external: true
+    name: proxy-network

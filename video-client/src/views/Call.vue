@@ -69,7 +69,7 @@
           @click.stop="openSelfViewer"
           @dblclick.stop.prevent
         >
-          <MediaVideo :stream="localStream" muted />
+          <MediaVideo :stream="localStream" muted recover-stalled />
           <div v-if="!cameraEnabled" class="self-camera-off">摄像头已关闭</div>
           <span class="self-name">我 · {{ displayName }}</span>
         </div>
@@ -94,7 +94,7 @@
           @click.stop="openSelfViewer"
           @dblclick.stop.prevent
         >
-          <MediaVideo :stream="localStream" muted />
+          <MediaVideo :stream="localStream" muted recover-stalled />
           <span>我 · {{ displayName }}</span>
           <small v-if="!cameraEnabled">摄像头已关闭</small>
         </div>
@@ -219,10 +219,12 @@ let previewDragState = null
 
 function syncFullscreen() {
   fullscreen.value = document.fullscreenElement === callPage.value
+    || document.fullscreenElement === document.documentElement
 }
 
 onMounted(() => {
   document.addEventListener('fullscreenchange', syncFullscreen)
+  syncFullscreen()
   window.addEventListener('homehub-pip-change', onPipChange)
   window.addEventListener('pointermove', revealChrome)
   window.addEventListener('keydown', revealChrome)

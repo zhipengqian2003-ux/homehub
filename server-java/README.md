@@ -193,7 +193,7 @@ java -jar target/homehub-0.0.1-SNAPSHOT.jar
 > 国内网络下建议先配置阿里云镜像（项目根目录已提供 `maven-settings.xml`）：
 > `cp maven-settings.xml ~/.m2/settings.xml`，或单次执行 `./mvnw -s maven-settings.xml ...`。
 
-服务监听 `3000`，meal 接口为 `/api/meal/**`、video 接口为 `/api/video/**`，与前端 Vite 代理 `http://localhost:3000` 保持一致。
+服务默认监听 `8080`，meal 接口为 `/api/meal/**`、video 接口为 `/api/video/**`；本地 Node 旧版后端才使用 `3000`。
 
 需要本地验证生产配置时，先提供生产环境变量，再激活 prod：
 
@@ -213,7 +213,8 @@ java -jar target/homehub-0.0.1-SNAPSHOT.jar
 - `Dockerfile`：多阶段构建（`maven:3.9-eclipse-temurin-25` 构建 → `eclipse-temurin:25-jre` 运行）
 - `maven-settings.xml`：阿里云 Maven 镜像配置，构建时自动生效
 - `.dockerignore`
-- `compose.yml`：服务名 / 容器名 / 镜像名均为 `homehub-backend`
+- `compose.yml`：构建并运行 Java 后端，接入网络管理项目创建的 `proxy-network`、`database-network`
+- `.env.example`：部署环境变量模板（复制为 `.env` 后填写）
 
 ### Maven 依赖加速（国内）
 
@@ -223,6 +224,8 @@ Dockerfile 会把 `maven-settings.xml` 复制到镜像内的 `/root/.m2/settings
 docker compose build
 ```
 
+Compose 的生产环境变量必须先在 `server-java/.env` 中配置；可从 `.env.example` 复制后修改。
+
 同时使用了 BuildKit 的 cache mount 复用 `/root/.m2/repository`：
 
 - 第一次构建：仍需下载基础镜像和全部依赖，但仓库走阿里云，通常几十秒内完成
@@ -231,58 +234,23 @@ docker compose build
 
 如需换成公司私有 Nexus，修改 `maven-settings.xml` 里的 `<url>` 和 `<mirrorOf>` 即可。
 
-```bash
-cd server-java
-
-# 方式一：直接构建镜像
-docker build -t homehub-backend:latest .
-
-# 方式二：使用 compose（推荐）
+```powershell
+Copy-Item .env.example .env   # 填写 MySQL 密码和 JWT_SECRET
 docker compose up -d --build
-
-# 查看日志
+docker compose ps
 docker compose logs -f homehub-backend
-
-# 停止并移除容器
-docker compose down
 ```
 
-`compose.yml` 已设置 `SPRING_PROFILES_ACTIVE=prod`，数据库、JWT、接口前缀均支持通过宿主机环境变量覆盖：
+部署后默认地址：
 
-```bash
-# MySQL 是名为 mysql 的容器（默认）
-docker compose up -d --build
+- 视频网页：经外层 Nginx 访问 `http://服务器地址/video/`（在 `../video-client` 目录单独构建并启动前端 Compose）
+- Java 后端：`http://localhost:8080/homehub/`（APK 可直连后端端口）
 
-# MySQL 在宿主机
-DB_HOST=host.docker.internal docker compose up -d --build
+Compose 默认连接宿主机 MySQL 的 `dinner` 数据库，不会创建、迁移或删除数据库。部署到当前服务器时，将 `.env` 中的 `DB_HOST` 设为 `mysql`，使后端通过 `database-network` 连接数据库。视频前端使用独立 Compose 文件，接入 `proxy-network`；外层 Nginx 负责页面和 API 路由。
 
-# 自定义密码与 JWT 密钥
-DB_PASSWORD='your-password' JWT_SECRET='your-prod-secret' docker compose up -d --build
+其他电脑访问时，将 `localhost` 换成部署机 IP 或域名。浏览器摄像头/麦克风在非 localhost 地址上需要 HTTPS；公网部署请使用带 TLS 的前置反向代理，并支持 WebSocket。Compose 可通过 `.env` 中的 `VIDEO_HTTP_PORT` 和 `BACKEND_HTTP_PORT` 修改宿主机端口。
 
-# 自定义统一前缀（默认 /homehub，即 /homehub/、/homehub/api/meal/**、
-# /homehub/api/video/**、/homehub/api/ws；设为 / 则回到根路径）
-API_PREFIX=/homehub docker compose up -d --build
-```
-
-直接 `docker run` 时需要显式提供生产环境变量：
-
-```bash
-docker run -d --name homehub-backend -p 3000:3000 \
-  -e SPRING_PROFILES_ACTIVE=prod \
-  -e SPRING_DATASOURCE_URL='jdbc:mysql://127.0.0.1:3306/dinner?useSSL=false&serverTimezone=UTC' \
-  -e SPRING_DATASOURCE_USERNAME=root \
-  -e SPRING_DATASOURCE_PASSWORD='your-password' \
-  -e APP_JWT_SECRET='dinner-prod-secret-key-2026-secure' \
-  homehub-backend:latest
-```
-
-> `compose.yml` 默认使用 compose 自建的 `meal_default` 网络，因此数据库容器 `mysql` 需要与该服务在同一网络（与原 Node compose 的约定一致）。若数据库在已有网络中，请为服务补充 `networks` 配置。
-
-容器内可通过 `JAVA_OPTS` 调整 JVM 参数，例如：
-
-```bash
-JAVA_OPTS="-Xms256m -Xmx512m" docker compose up -d
-```
+容器内 JVM 参数可通过 `.env` 中的 `JAVA_OPTS` 调整，例如 `-Xms256m -Xmx512m`。
 
 ## jar 包单独部署到服务器
 

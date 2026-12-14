@@ -6,23 +6,35 @@ services:
     container_name: homehub-backend
     pull_policy: never
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "3000:3000"
+      - "${BACKEND_HTTP_PORT:-8080}:8080"
+    networks:
+      - proxy-network
+      - database-network
     environment:
       # 使用 application-prod.yml
       SPRING_PROFILES_ACTIVE: prod
-      # 默认通过 Docker 网络中的 mysql 服务访问数据库；
-      # 如 MySQL 部署在宿主机，可设置 DB_HOST=host.docker.internal 后启动。
+      # 默认连接宿主机 MySQL；也可在 .env 中设置 DB_HOST 为数据库主机名/IP。
       # Spring Boot 会自动把 SPRING_DATASOURCE_* 绑定到 spring.datasource.*
-      SPRING_DATASOURCE_URL: "jdbc:mysql://${DB_HOST:-mysql}:3306/dinner?useSSL=false&serverTimezone=UTC"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${DB_HOST:-host.docker.internal}:${DB_PORT:-3306}/${DB_NAME:-dinner}?useSSL=false&serverTimezone=UTC"
       SPRING_DATASOURCE_USERNAME: "${DB_USERNAME:-root}"
-      SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:-@Qzp20030704}"
-      APP_JWT_SECRET: "${JWT_SECRET:-dinner-prod-secret-key-2026-secure}"
+      SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in server-java/.env}"
+      APP_JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in server-java/.env}"
       # 统一前缀；默认 /homehub，前端访问 /homehub/、
       # meal 接口 /homehub/api/meal/**、video 接口 /homehub/api/video/**、
       # 信令 /homehub/api/ws。
       # 设为空或 / 则整体回到根路径（/api/meal/**、/api/video/**、/api/ws）。
       # 用 ${API_PREFIX-/homehub}（`-` 而非 `:-`），这样显式传空值也能表示“无前缀”。
-      API_PREFIX: "${API_PREFIX-/homehub}"
+      API_PREFIX: /homehub
       JAVA_OPTS: "${JAVA_OPTS:--XX:MaxRAMPercentage=75.0}"
       TZ: Asia/Shanghai
+
+networks:
+  proxy-network:
+    external: true
+    name: proxy-network
+  database-network:
+    external: true
+    name: database-network

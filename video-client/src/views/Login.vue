@@ -59,6 +59,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { login, register } from '../api/user'
+import { requestWebFullscreen } from '../utils/webFullscreen'
 
 const router = useRouter()
 const route = useRoute()
@@ -77,6 +78,9 @@ async function submit() {
   }
 
   loading.value = true
+  if (typeof route.query.redirect === 'string' && route.query.redirect.includes('/call/')) {
+    requestWebFullscreen()
+  }
   localStorage.setItem('loginUsername', username)
   try {
     const action = mode.value === 'login' ? login : register

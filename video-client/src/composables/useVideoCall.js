@@ -78,6 +78,18 @@ function mediaErrorMessage(error) {
   return '无法打开摄像头和麦克风：' + (error?.message || '未知错误')
 }
 
+function videoCaptureConstraints(facingMode = 'user') {
+  // Ask for 2K/60 everywhere, but keep these as ideals so cameras that cannot
+  // provide them can still start at their best supported mode.
+  const target = { width: 2560, height: 1440, frameRate: 60 }
+  return {
+    width: { ideal: target.width },
+    height: { ideal: target.height },
+    frameRate: { ideal: target.frameRate, max: target.frameRate },
+    facingMode
+  }
+}
+
 /**
  * 房间制 WebRTC mesh：
  * - 新人加入后，向房间里已有成员逐个发起 offer
@@ -158,7 +170,8 @@ export function useVideoCall() {
       for (const track of stream.getTracks()) {
         const sender = pc.addTrack(track, stream)
         if (track.kind === 'video') {
-          setVideoSenderQuality(sender, 8_000_000, 1)
+          track.contentHint = 'motion'
+          setVideoSenderQuality(sender, 20_000_000, 1, track.getSettings().frameRate || 60)
         }
       }
     }
@@ -341,7 +354,7 @@ export function useVideoCall() {
     pingTimer = window.setInterval(() => send({ type: 'ping' }), 25000)
   }
 
-  async function setVideoSenderQuality(sender, maxBitrate, scale) {
+  async function setVideoSenderQuality(sender, maxBitrate, scale, frameRate = 30) {
     try {
       const parameters = sender.getParameters()
       if (!parameters.encodings?.length) return
@@ -349,9 +362,9 @@ export function useVideoCall() {
       const targetScale = Math.max(1, scale)
       if (encoding.maxBitrate === maxBitrate
           && Math.abs((encoding.scaleResolutionDownBy || 1) - targetScale) < 0.05
-          && encoding.maxFramerate === 60) return
+          && encoding.maxFramerate === frameRate) return
       encoding.maxBitrate = maxBitrate
-      encoding.maxFramerate = 60
+      encoding.maxFramerate = frameRate
       encoding.scaleResolutionDownBy = targetScale
       await sender.setParameters(parameters)
     } catch {
@@ -390,13 +403,26 @@ export function useVideoCall() {
         if (!Number.isFinite(availableBitrate) || availableBitrate <= 0) continue
 
         let scale = 1
-        if (availableBitrate < 450_000) scale = 3
-        else if (availableBitrate < 800_000) scale = 2.2
-        else if (availableBitrate < 1_400_000) scale = 1.7
-        else if (availableBitrate < 2_400_000) scale = 1.35
-        else if (availableBitrate < 4_500_000) scale = 1.12
-        const maxBitrate = Math.max(350_000, Math.min(8_000_000, Math.floor(availableBitrate * 0.92)))
-        await setVideoSenderQuality(sender, maxBitrate, scale)
+        let networkFrameRate = 60
+        if (availableBitrate < 450_000) {
+          scale = 3
+          networkFrameRate = 15
+        } else if (availableBitrate < 800_000) {
+          scale = 2.2
+          networkFrameRate = 20
+        } else if (availableBitrate < 1_400_000) {
+          scale = 1.7
+          networkFrameRate = 24
+        } else if (availableBitrate < 2_400_000) {
+          scale = 1.35
+          networkFrameRate = 30
+        } else if (availableBitrate < 4_500_000) {
+          scale = 1.12
+          networkFrameRate = 45
+        }
+        const maxBitrate = Math.max(350_000, Math.min(20_000_000, Math.floor(availableBitrate * 0.92)))
+        const sourceFrameRate = sender.track?.getSettings?.().frameRate || 60
+        await setVideoSenderQuality(sender, maxBitrate, scale, Math.min(networkFrameRate, sourceFrameRate, 60))
       }
     } catch {
       // A stats sample may disappear while a peer is disconnecting.
@@ -471,14 +497,10 @@ export function useVideoCall() {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          frameRate: { ideal: 60, max: 60 },
-          facingMode: 'user'
-        },
+        video: videoCaptureConstraints('user'),
         audio: audioConstraints()
       })
+      stream.getVideoTracks().forEach(track => { track.contentHint = 'motion' })
       // 提示编码器按语音优化（Opus 会更积极地压低背景噪声）
       stream.getAudioTracks().forEach(track => {
         track.contentHint = 'speech'
@@ -524,12 +546,7 @@ export function useVideoCall() {
 
     async function acquireCamera(facingMode) {
       return navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { exact: facingMode },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          frameRate: { ideal: 60, max: 60 }
-        },
+        video: { ...videoCaptureConstraints({ exact: facingMode }) },
         audio: false
       })
     }

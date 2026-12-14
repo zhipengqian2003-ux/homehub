@@ -52,6 +52,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
+import { requestWebFullscreen } from '../utils/webFullscreen'
 
 const router = useRouter()
 
@@ -84,6 +85,7 @@ function join() {
   joining.value = true
   localStorage.setItem('videoRoom', value)
   localStorage.setItem('videoName', name.value.trim() || username)
+  requestWebFullscreen()
   router.push({ name: 'Call', params: { room: value } })
 }
 

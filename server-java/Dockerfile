@@ -34,7 +34,7 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 # Spring Boot 可执行 jar（target 下另一个 .original 不会被匹配）
 COPY --from=builder /app/target/*.jar app.jar
 
-EXPOSE 3000
+EXPOSE 8080
 
 # 使用 exec 让 java 成为容器 1 号进程，便于 docker stop 时优雅停机
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

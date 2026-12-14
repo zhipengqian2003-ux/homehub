@@ -6,5 +6,6 @@ dist/
 *.log
 npm-debug.log*
 *.tar
+.env
 .deep-copilot/
 target/
