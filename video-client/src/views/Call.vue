@@ -1,5 +1,5 @@
 <template>
-  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode, 'remote-portrait': remotePortrait, 'self-promoted': selfPromoted }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
+  <div ref="callPage" class="call-page" :class="{ 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode, 'remote-portrait': remotePortrait, 'self-promoted': selfPromoted }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
     <header class="call-header">
       <router-link class="call-brand" to="/" aria-label="HomeHub 视频首页">
         <span class="call-brand-mark"><AppIcon name="video" /></span>
@@ -35,16 +35,6 @@
             <span class="live-indicator"></span>
             <span class="stage-name">{{ activeRemote.name }}</span>
             <span v-if="remotes.length > 1" class="stage-count">{{ activeRemoteIndex + 1 }} / {{ remotes.length }}</span>
-          </div>
-          <div class="stage-actions">
-            <button v-if="fullscreen" class="icon-btn orientation-floating" :aria-label="orientationActionLabel" @click="toggleOrientation">
-              <span aria-hidden="true">↻</span>
-              <span>{{ orientationActionLabel }}</span>
-            </button>
-            <button class="icon-btn stage-fullscreen-btn" :aria-label="fullscreen ? '退出全屏' : '全屏显示'" @click="toggleFullscreen">
-              <span aria-hidden="true">⛶</span>
-              <span class="fullscreen-label">{{ fullscreen ? '退出全屏' : '全屏' }}</span>
-            </button>
           </div>
         </div>
         <div v-if="!activeRemote.stream" class="stage-loading">
@@ -162,7 +152,7 @@ import AppIcon from '../components/AppIcon.vue'
 import MediaVideo from '../components/MediaVideo.vue'
 import { useVideoCall } from '../composables/useVideoCall'
 import { setCallPipEnabled } from '../native/callPip'
-import { lockWebLandscape, unlockWebOrientation } from '../utils/webFullscreen'
+import { requestWebFullscreen, unlockWebOrientation } from '../utils/webFullscreen'
 
 const props = defineProps({
   room: {
@@ -202,7 +192,6 @@ const displayName = (localStorage.getItem('videoName') || user?.username || '访
 
 const notice = ref('')
 const callPage = ref(null)
-const fullscreen = ref(false)
 const controlsVisible = ref(true)
 const pipMode = ref(false)
 const selectedRemoteId = ref('')
@@ -211,8 +200,6 @@ const previewDragging = ref(false)
 const selfViewerOpen = ref(false)
 const remotePortrait = ref(false)
 const selfPromoted = ref(false)
-const isLandscape = ref(window.screen?.orientation?.type?.startsWith('landscape') || false)
-const orientationActionLabel = computed(() => isLandscape.value ? '切换竖屏' : '切换横屏')
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
 )
@@ -231,19 +218,8 @@ let noticeTimer = null
 let chromeTimer = null
 let previewDragState = null
 
-function syncFullscreen() {
-  fullscreen.value = document.fullscreenElement === callPage.value
-    || document.fullscreenElement === document.documentElement
-}
-
-function syncOrientation() {
-  isLandscape.value = Boolean(window.screen?.orientation?.type?.startsWith('landscape'))
-}
-
 onMounted(() => {
-  document.addEventListener('fullscreenchange', syncFullscreen)
-  window.screen?.orientation?.addEventListener?.('change', syncOrientation)
-  syncFullscreen()
+  requestWebFullscreen()
   window.addEventListener('homehub-pip-change', onPipChange)
   window.addEventListener('pointermove', revealChrome)
   window.addEventListener('keydown', revealChrome)
@@ -253,8 +229,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('fullscreenchange', syncFullscreen)
-  window.screen?.orientation?.removeEventListener?.('change', syncOrientation)
   window.removeEventListener('pointermove', revealChrome)
   window.removeEventListener('keydown', revealChrome)
   window.removeEventListener('keydown', handleSelfViewerKey)
@@ -387,50 +361,12 @@ async function copyInvite() {
   }
 }
 
-async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen()
-    } else if (callPage.value?.requestFullscreen) {
-      await callPage.value.requestFullscreen()
-      lockWebLandscape()
-    } else {
-      showNotice('当前浏览器不支持全屏显示')
-    }
-  } catch {
-    showNotice('无法切换全屏，请检查浏览器权限')
-  }
-}
-
 async function switchCameraView() {
   try {
     await switchCamera()
     showNotice(cameraFacingMode.value === 'environment' ? '已切换到后置摄像头' : '已切换到前置摄像头')
   } catch (error) {
     showNotice(error?.message || '切换摄像头失败，请检查摄像头权限')
-  }
-}
-
-async function toggleOrientation() {
-  const orientation = window.screen?.orientation
-  if (typeof orientation?.lock !== 'function') {
-    showNotice('当前浏览器不支持切换屏幕方向')
-    return
-  }
-
-  try {
-    if (!document.fullscreenElement) {
-      if (!callPage.value?.requestFullscreen) {
-        showNotice('请先进入全屏，再切换屏幕方向')
-        return
-      }
-      await callPage.value.requestFullscreen()
-    }
-    const target = isLandscape.value ? 'portrait' : 'landscape'
-    await orientation.lock(target)
-    isLandscape.value = target === 'landscape'
-  } catch {
-    showNotice('切换失败，请保持全屏并允许屏幕旋转')
   }
 }
 
@@ -1391,21 +1327,6 @@ function leave() {
   .chrome-hidden .controls {
     transform: translateY(115%);
   }
-}
-
-.stage-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-.orientation-floating {
-  display: none;
-}
-
-.call-page.fullscreen .orientation-floating {
-  display: inline-flex;
 }
 
 @media (max-width: 390px) {
