@@ -536,17 +536,28 @@ export function useVideoCall() {
     if (!currentTrack) throw new Error('摄像头还没有准备好')
     if (cameraSwitching.value) return
 
+    const cameras = (await navigator.mediaDevices.enumerateDevices())
+      .filter(device => device.kind === 'videoinput' && device.deviceId)
+    if (cameras.length < 2) throw new Error('当前设备只检测到一个摄像头，无法切换')
+
+    const currentDeviceId = currentTrack.getSettings().deviceId
+    const currentIndex = cameras.findIndex(device => device.deviceId === currentDeviceId)
+    const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % cameras.length : 1
+    const nextCamera = cameras[nextIndex]
+
     cameraSwitching.value = true
     const previousStream = localStream.value
     const audioTracks = previousStream.getAudioTracks()
     const previousFacingMode = cameraFacingMode.value
-    const nextFacingMode = cameraFacingMode.value === 'user' ? 'environment' : 'user'
+    const nextFacingMode = /back|rear|environment/i.test(nextCamera.label) ? 'environment' : 'user'
     let replacementStream = null
     let restored = false
 
-    async function acquireCamera(facingMode) {
+    async function acquireCamera(deviceId) {
+      const video = videoCaptureConstraints(previousFacingMode)
+      delete video.facingMode
       return navigator.mediaDevices.getUserMedia({
-        video: { ...videoCaptureConstraints({ exact: facingMode }) },
+        video: { ...video, deviceId: { exact: deviceId } },
         audio: false
       })
     }
@@ -564,7 +575,7 @@ export function useVideoCall() {
     // capture before opening the requested facing mode.
     currentTrack.stop()
     try {
-      replacementStream = await acquireCamera(nextFacingMode)
+      replacementStream = await acquireCamera(nextCamera.deviceId)
       const replacementTrack = replacementStream.getVideoTracks()[0]
       if (!replacementTrack) throw new Error('没有找到可切换的摄像头')
 
@@ -576,7 +587,7 @@ export function useVideoCall() {
     } catch (error) {
       replacementStream?.getTracks().forEach(track => track.stop())
       try {
-        const restoreStream = await acquireCamera(previousFacingMode)
+        const restoreStream = await acquireCamera(currentDeviceId)
         const restoreTrack = restoreStream.getVideoTracks()[0]
         if (!restoreTrack) throw new Error('原摄像头不可用')
         restoreTrack.enabled = cameraEnabled.value

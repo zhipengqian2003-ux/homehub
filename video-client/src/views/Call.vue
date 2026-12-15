@@ -133,6 +133,10 @@
         <span class="control-icon"><AppIcon name="switch" /></span>
         <span class="control-label">{{ cameraSwitching ? '切换中' : '切换镜头' }}</span>
       </button>
+      <button class="control orientation-control" :aria-label="orientationActionLabel" @click="toggleOrientation">
+        <span class="control-icon"><AppIcon name="switch" /></span>
+        <span class="control-label">{{ orientationActionLabel }}</span>
+      </button>
       <button class="control hangup" @click="leave">
         <span class="control-icon"><AppIcon name="phone" /></span>
         <span class="control-label">挂断</span>
@@ -208,6 +212,8 @@ const previewDragging = ref(false)
 const selfViewerOpen = ref(false)
 const remotePortrait = ref(false)
 const selfPromoted = ref(false)
+const isLandscape = ref(window.screen?.orientation?.type?.startsWith('landscape') || false)
+const orientationActionLabel = computed(() => isLandscape.value ? '切换竖屏' : '切换横屏')
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
 )
@@ -231,8 +237,13 @@ function syncFullscreen() {
     || document.fullscreenElement === document.documentElement
 }
 
+function syncOrientation() {
+  isLandscape.value = Boolean(window.screen?.orientation?.type?.startsWith('landscape'))
+}
+
 onMounted(() => {
   document.addEventListener('fullscreenchange', syncFullscreen)
+  window.screen?.orientation?.addEventListener?.('change', syncOrientation)
   syncFullscreen()
   window.addEventListener('homehub-pip-change', onPipChange)
   window.addEventListener('pointermove', revealChrome)
@@ -244,6 +255,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
+  window.screen?.orientation?.removeEventListener?.('change', syncOrientation)
   window.removeEventListener('pointermove', revealChrome)
   window.removeEventListener('keydown', revealChrome)
   window.removeEventListener('keydown', handleSelfViewerKey)
@@ -343,12 +355,9 @@ function closeSelfViewer() {
 }
 
 function onPreviewClick() {
-  const mobileLayout = window.matchMedia?.('(max-width: 640px)').matches
-  if (mobileLayout && activeRemote.value) {
+  if (activeRemote.value) {
     selfPromoted.value = !selfPromoted.value
-    return
   }
-  openSelfViewer()
 }
 
 function handleSelfViewerKey(event) {
@@ -399,6 +408,29 @@ async function switchCameraView() {
     showNotice(cameraFacingMode.value === 'environment' ? '已切换到后置摄像头' : '已切换到前置摄像头')
   } catch (error) {
     showNotice(error?.message || '切换摄像头失败，请检查摄像头权限')
+  }
+}
+
+async function toggleOrientation() {
+  const orientation = window.screen?.orientation
+  if (typeof orientation?.lock !== 'function') {
+    showNotice('当前浏览器不支持切换屏幕方向')
+    return
+  }
+
+  try {
+    if (!document.fullscreenElement) {
+      if (!callPage.value?.requestFullscreen) {
+        showNotice('请先进入全屏，再切换屏幕方向')
+        return
+      }
+      await callPage.value.requestFullscreen()
+    }
+    const target = isLandscape.value ? 'portrait' : 'landscape'
+    await orientation.lock(target)
+    isLandscape.value = target === 'landscape'
+  } catch {
+    showNotice('切换失败，请保持全屏并允许屏幕旋转')
   }
 }
 
@@ -1042,6 +1074,10 @@ function leave() {
 }
 
 .switch-camera-control {
+  display: flex;
+}
+
+.orientation-control {
   display: none;
 }
 
@@ -1318,7 +1354,7 @@ function leave() {
     position: absolute;
     z-index: 6;
     inset: auto 0 env(safe-area-inset-bottom);
-    gap: clamp(18px, 7vw, 32px);
+    gap: clamp(8px, 3vw, 16px);
     max-height: 100px;
     padding: 10px 16px 12px;
     border: 1px solid rgba(255, 255, 255, 0.07);
@@ -1331,6 +1367,10 @@ function leave() {
   }
 
   .switch-camera-control {
+    display: flex;
+  }
+
+  .orientation-control {
     display: flex;
   }
 
