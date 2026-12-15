@@ -6,6 +6,8 @@ import com.qianzhipeng.video.mapper.VideoProfileMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 public class VideoProfileService {
     private final VideoProfileMapper mapper;
@@ -16,7 +18,8 @@ public class VideoProfileService {
 
     @Transactional
     public VideoProfile get(Integer userId) {
-        mapper.createDefaultIfMissing(userId);
+        String generatedRoom = "room-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        mapper.createDefaultIfMissing(userId, generatedRoom);
         VideoProfile profile = mapper.findByUserId(userId);
         if (profile == null) throw new IllegalArgumentException("找不到当前用户");
         return profile;

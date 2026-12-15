@@ -73,10 +73,11 @@ const joining = ref(false)
 const error = ref('')
 
 onMounted(async () => {
-  randomRoom()
   try {
     const profile = await getVideoProfile()
     name.value = profile.nickname || username
+    room.value = profile.roomId || ''
+    if (!room.value) randomRoom()
     localStorage.setItem('videoName', name.value)
   } catch (e) {
     error.value = `读取个人资料失败：${e.message}`
