@@ -441,7 +441,7 @@ function leave() {
 
 <style scoped>
 .call-page {
-  --stage-bg: #080a0e;
+  --stage-bg: #050506;
   height: 100%;
   height: 100dvh;
   min-height: 0;
@@ -498,8 +498,9 @@ function leave() {
   align-items: center;
   gap: 14px;
   padding: 12px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background: #0b0d12;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 18, 20, 0.76);
+  backdrop-filter: blur(24px) saturate(150%);
   transition: max-height .28s ease, padding .28s ease, opacity .22s ease, transform .28s ease;
   max-height: 72px;
   overflow: hidden;
@@ -992,8 +993,9 @@ function leave() {
   justify-content: center;
   gap: 26px;
   padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: #0b0d12;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 18, 20, 0.78);
+  backdrop-filter: blur(24px) saturate(150%);
   max-height: 110px;
   overflow: hidden;
   transition: max-height .28s ease, padding .28s ease, opacity .22s ease, transform .28s ease;
