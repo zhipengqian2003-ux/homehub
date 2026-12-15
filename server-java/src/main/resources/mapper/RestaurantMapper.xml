@@ -16,8 +16,8 @@
                r.enabled,
                r.created_at,
                COUNT(d.id) AS dish_count
-        FROM restaurants r
-                 LEFT JOIN dishes d ON r.id = d.restaurant_id
+        FROM meal_restaurants r
+                 LEFT JOIN meal_dishes d ON r.id = d.restaurant_id
         WHERE r.user_id = #{userId}
         GROUP BY r.id, r.user_id, r.name, r.enabled, r.created_at
         ORDER BY r.created_at DESC

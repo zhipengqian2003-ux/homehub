@@ -1,5 +1,5 @@
 services:
-  # 后端服务（Spring Boot 版，同时提供 dinner 接口与视频通话信令）
+  # 后端服务（meal 与 video 两个独立系统的接口和视频通话信令）
   homehub-backend:
     build: .
     image: homehub-backend:latest
@@ -18,7 +18,7 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       # 默认连接宿主机 MySQL；也可在 .env 中设置 DB_HOST 为数据库主机名/IP。
       # Spring Boot 会自动把 SPRING_DATASOURCE_* 绑定到 spring.datasource.*
-      SPRING_DATASOURCE_URL: "jdbc:mysql://${DB_HOST:-host.docker.internal}:${DB_PORT:-3306}/${DB_NAME:-dinner}?useSSL=false&serverTimezone=UTC"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://${DB_HOST:-host.docker.internal}:${DB_PORT:-3306}/${DB_NAME:-homehub}?useSSL=false&serverTimezone=UTC"
       SPRING_DATASOURCE_USERNAME: "${DB_USERNAME:-root}"
       SPRING_DATASOURCE_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in server-java/.env}"
       APP_JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in server-java/.env}"

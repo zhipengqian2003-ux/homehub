@@ -13,3 +13,14 @@ export function register(username, password) {
     body: JSON.stringify({ username, password })
   })
 }
+
+export function getVideoProfile() {
+  return request('/user/profile')
+}
+
+export function saveVideoProfile(nickname, roomId) {
+  return request('/user/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ nickname, roomId })
+  })
+}

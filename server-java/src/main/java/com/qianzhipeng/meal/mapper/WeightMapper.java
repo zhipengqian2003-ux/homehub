@@ -28,7 +28,7 @@ public interface WeightMapper {
      */
     @Select("""
             SELECT id, user_id, weight, record_date, created_at
-            FROM weight_records
+            FROM meal_weight_records
             WHERE user_id = #{userId}
             ORDER BY record_date ASC
             """)
@@ -43,7 +43,7 @@ public interface WeightMapper {
      */
     @Select("""
             SELECT id, user_id, weight, record_date, created_at
-            FROM weight_records
+            FROM meal_weight_records
             WHERE user_id = #{userId} AND record_date = #{recordDate}
             """)
     WeightRecord findByUserIdAndDate(@Param("userId") Integer userId,
@@ -56,7 +56,7 @@ public interface WeightMapper {
      * @return 受影响行数（MySQL 对 update 分支返回 2）
      */
     @Insert("""
-            INSERT INTO weight_records (user_id, weight, record_date)
+            INSERT INTO meal_weight_records (user_id, weight, record_date)
             VALUES (#{userId}, #{weight}, #{recordDate})
             ON DUPLICATE KEY UPDATE weight = #{weight}
             """)
@@ -71,6 +71,6 @@ public interface WeightMapper {
      * @param userId 当前登录用户 ID
      * @return 受影响行数
      */
-    @Delete("DELETE FROM weight_records WHERE id = #{id} AND user_id = #{userId}")
+    @Delete("DELETE FROM meal_weight_records WHERE id = #{id} AND user_id = #{userId}")
     int deleteByIdAndUserId(@Param("id") Integer id, @Param("userId") Integer userId);
 }

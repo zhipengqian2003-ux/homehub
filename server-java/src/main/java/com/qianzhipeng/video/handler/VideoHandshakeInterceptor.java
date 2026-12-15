@@ -48,7 +48,7 @@ public class VideoHandshakeInterceptor implements HandshakeInterceptor {
 
         try {
             Integer userId = jwtUtil.getUserId(token);
-            if (userId == null) {
+            if (userId == null || !"video".equals(jwtUtil.getSystem(token))) {
                 return false;
             }
             attributes.put(AuthAttributes.USER_ID, userId);

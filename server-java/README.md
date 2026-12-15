@@ -53,7 +53,7 @@ com/qianzhipeng
 | `application.yml` | 公共配置（应用名、端口、MyBatis、JWT 有效期） | 始终加载 |
 | `application-dev.yml` | 开发环境：本地 MySQL、开发 JWT 密钥、默认无前缀（`API_PREFIX` 为空） | 默认激活 |
 | `application-prod.yml` | 生产环境：数据库/密钥全部来自环境变量、前缀默认 `/homehub`（`API_PREFIX`） | `SPRING_PROFILES_ACTIVE=prod` |
-| `application-test.yml` | 测试环境：独立 `dinner_test` 库、端口 3001（个人开发可忽略） | `SPRING_PROFILES_ACTIVE=test` |
+| `application-test.yml` | 测试环境：独立测试库、端口 3001（个人开发可忽略） | `SPRING_PROFILES_ACTIVE=test` |
 
 `application.yml` 通过 `spring.profiles.active: ${SPRING_PROFILES_ACTIVE:dev}` 选择环境，默认 dev，因此本地直接启动即可。生产通过环境变量切换：
 
@@ -116,7 +116,7 @@ API_PREFIX=/ java -jar app.jar
 | 环境变量 | 对应配置 | 示例 |
 | --- | --- | --- |
 | `SPRING_PROFILES_ACTIVE` | 激活的 profile | `prod` |
-| `SPRING_DATASOURCE_URL` | `spring.datasource.url` | `jdbc:mysql://127.0.0.1:3306/dinner?useSSL=false&serverTimezone=UTC` |
+| `SPRING_DATASOURCE_URL` | `spring.datasource.url` | `jdbc:mysql://127.0.0.1:3306/homehub?useSSL=false&serverTimezone=UTC` |
 | `SPRING_DATASOURCE_USERNAME` | `spring.datasource.username` | `root` |
 | `SPRING_DATASOURCE_PASSWORD` | `spring.datasource.password` | `your-password` |
 | `APP_JWT_SECRET` | `app.jwt.secret` | `dinner-prod-secret-key-2026-secure` |
@@ -199,7 +199,7 @@ java -jar target/homehub-0.0.1-SNAPSHOT.jar
 
 ```bash
 SPRING_PROFILES_ACTIVE=prod \
-SPRING_DATASOURCE_URL='jdbc:mysql://localhost:3306/dinner?useSSL=false&serverTimezone=UTC' \
+SPRING_DATASOURCE_URL='jdbc:mysql://localhost:3306/homehub?useSSL=false&serverTimezone=UTC' \
 SPRING_DATASOURCE_USERNAME=root \
 SPRING_DATASOURCE_PASSWORD='@Qzp20030704' \
 APP_JWT_SECRET='dinner-prod-secret-key-2026-secure' \
@@ -246,7 +246,7 @@ docker compose logs -f homehub-backend
 - 视频网页：经外层 Nginx 访问 `http://服务器地址/video/`（在 `../video-client` 目录单独构建并启动前端 Compose）
 - Java 后端：`http://localhost:8080/homehub/`（APK 可直连后端端口）
 
-Compose 默认连接宿主机 MySQL 的 `dinner` 数据库，不会创建、迁移或删除数据库。部署到当前服务器时，将 `.env` 中的 `DB_HOST` 设为 `mysql`，使后端通过 `database-network` 连接数据库。视频前端使用独立 Compose 文件，接入 `proxy-network`；外层 Nginx 负责页面和 API 路由。
+Compose 默认连接 MySQL 的 `homehub` 数据库，不会自动创建或迁移数据库。旧的 `dinner` 安装请先备份，再执行 `SQL/migrate_dinner_to_homehub.sql`；新安装执行 `SQL/meal/init.sql`。表分别使用 `meal_` 与 `video_` 前缀，视频用户只写入 `video_users`。部署到当前服务器时，将 `.env` 中的 `DB_HOST` 设为 `mysql`，使后端通过 `database-network` 连接数据库。视频前端使用独立 Compose 文件，接入 `proxy-network`；外层 Nginx 负责页面和 API 路由。
 
 其他电脑访问时，将 `localhost` 换成部署机 IP 或域名。浏览器摄像头/麦克风在非 localhost 地址上需要 HTTPS；公网部署请使用带 TLS 的前置反向代理，并支持 WebSocket。Compose 可通过 `.env` 中的 `VIDEO_HTTP_PORT` 和 `BACKEND_HTTP_PORT` 修改宿主机端口。
 
@@ -287,7 +287,7 @@ SPRING_PROFILES_ACTIVE=prod java -jar app.jar
 
 ```bash
 export SPRING_PROFILES_ACTIVE='prod'
-export SPRING_DATASOURCE_URL='jdbc:mysql://127.0.0.1:3306/dinner?useSSL=false&serverTimezone=UTC'
+export SPRING_DATASOURCE_URL='jdbc:mysql://127.0.0.1:3306/homehub?useSSL=false&serverTimezone=UTC'
 export SPRING_DATASOURCE_USERNAME='root'
 export SPRING_DATASOURCE_PASSWORD='@Qzp20030704'
 export APP_JWT_SECRET='dinner-prod-secret-key-2026-secure'
@@ -312,7 +312,7 @@ java -jar app.jar \
   --spring.profiles.active=prod \
   --server.port=3000 \
   --API_PREFIX=/homehub \
-  --spring.datasource.url='jdbc:mysql://127.0.0.1:3306/dinner?useSSL=false&serverTimezone=UTC' \
+  --spring.datasource.url='jdbc:mysql://127.0.0.1:3306/homehub?useSSL=false&serverTimezone=UTC' \
   --spring.datasource.username=root \
   --spring.datasource.password='@Qzp20030704' \
   --app.jwt.secret='dinner-prod-secret-key-2026-secure'
@@ -339,7 +339,7 @@ After=network.target
 Type=simple
 WorkingDirectory=/opt/meal
 Environment="SPRING_PROFILES_ACTIVE=prod"
-Environment="SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3306/dinner?useSSL=false&serverTimezone=UTC"
+Environment="SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3306/homehub?useSSL=false&serverTimezone=UTC"
 Environment="SPRING_DATASOURCE_USERNAME=root"
 Environment="SPRING_DATASOURCE_PASSWORD=@Qzp20030704"
 Environment="APP_JWT_SECRET=dinner-prod-secret-key-2026-secure"

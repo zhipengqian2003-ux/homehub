@@ -40,9 +40,14 @@ public class JwtUtil {
      * @return 签名后的 JWT
      */
     public String generateToken(Integer userId) {
+        return generateToken(userId, "meal");
+    }
+
+    public String generateToken(Integer userId, String system) {
         Instant now = Instant.now();
         return JWT.create()
                 .withClaim("userId", userId)
+                .withClaim("system", system)
                 .withIssuedAt(now)
                 .withExpiresAt(now.plusSeconds(expiresInSeconds))
                 .sign(algorithm);
@@ -58,5 +63,9 @@ public class JwtUtil {
     public Integer getUserId(String token) {
         DecodedJWT jwt = verifier.verify(token);
         return jwt.getClaim("userId").asInt();
+    }
+
+    public String getSystem(String token) {
+        return verifier.verify(token).getClaim("system").asString();
     }
 }

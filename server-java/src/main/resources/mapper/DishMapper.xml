@@ -17,8 +17,8 @@
                d.enabled,
                d.created_at,
                r.name AS restaurant_name
-        FROM dishes d
-                 JOIN restaurants r ON d.restaurant_id = r.id
+        FROM meal_dishes d
+                 JOIN meal_restaurants r ON d.restaurant_id = r.id
         WHERE r.user_id = #{userId}
           AND d.enabled = 1
           AND r.enabled = 1

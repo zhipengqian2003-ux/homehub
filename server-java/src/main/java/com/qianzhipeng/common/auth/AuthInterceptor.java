@@ -51,7 +51,13 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         try {
             Integer userId = jwtUtil.getUserId(token);
-            if (userId == null) {
+            // getRequestURI() includes Spring's configured context path (normally /homehub).
+            // Strip it before deciding which isolated account namespace the endpoint belongs to.
+            String requestPath = request.getRequestURI().substring(request.getContextPath().length());
+            String expectedSystem = requestPath.startsWith("/api/video/") ? "video" : "meal";
+            String actualSystem = jwtUtil.getSystem(token);
+            // Legacy tokens without a system claim are meal tokens; never accept them for video.
+            if (userId == null || (actualSystem == null ? !expectedSystem.equals("meal") : !expectedSystem.equals(actualSystem))) {
                 writeUnauthorized(response, "登录已过期，请重新登录");
                 return false;
             }

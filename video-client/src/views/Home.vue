@@ -49,16 +49,17 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { requestWebFullscreen } from '../utils/webFullscreen'
+import { getVideoProfile, saveVideoProfile } from '../api/user'
 
 const router = useRouter()
 
 const user = (() => {
   try {
-    return JSON.parse(localStorage.getItem('user') || 'null')
+    return JSON.parse(localStorage.getItem('videoUser') || 'null')
   } catch {
     return null
   }
@@ -66,16 +67,31 @@ const user = (() => {
 
 const username = user?.username || '用户'
 const initial = username.slice(0, 1).toUpperCase()
-const room = ref(localStorage.getItem('videoRoom') || '')
+const room = ref('')
 const name = ref(localStorage.getItem('videoName') || username)
 const joining = ref(false)
 const error = ref('')
 
+onMounted(async () => {
+  randomRoom()
+  try {
+    const profile = await getVideoProfile()
+    name.value = profile.nickname || username
+    localStorage.setItem('videoName', name.value)
+  } catch (e) {
+    error.value = `读取个人资料失败：${e.message}`
+  }
+})
+
 function randomRoom() {
-  room.value = Math.random().toString(36).slice(2, 8)
+  const suffix = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID().replaceAll('-', '').slice(0, 10)
+    : Math.random().toString(36).slice(2, 12)
+  room.value = `room-${suffix}`
 }
 
-function join() {
+async function join() {
+  if (joining.value) return
   const value = room.value.trim()
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(value)) {
     error.value = '房间号只能用字母、数字、_ 或 -'
@@ -83,15 +99,23 @@ function join() {
   }
   error.value = ''
   joining.value = true
-  localStorage.setItem('videoRoom', value)
-  localStorage.setItem('videoName', name.value.trim() || username)
+  const nickname = name.value.trim() || username
+  try {
+    const profile = await saveVideoProfile(nickname, value)
+    localStorage.setItem('videoRoom', profile.roomId)
+    localStorage.setItem('videoName', profile.nickname)
+  } catch (e) {
+    error.value = `保存个人资料失败：${e.message}`
+    joining.value = false
+    return
+  }
   requestWebFullscreen()
   router.push({ name: 'Call', params: { room: value } })
 }
 
 function logout() {
-  localStorage.removeItem('token')
-  localStorage.removeItem('user')
+  localStorage.removeItem('videoToken')
+  localStorage.removeItem('videoUser')
   router.replace('/login')
 }
 </script>

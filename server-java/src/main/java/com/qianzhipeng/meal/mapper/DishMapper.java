@@ -28,7 +28,7 @@ public interface DishMapper {
      */
     @Select("""
             SELECT id, restaurant_id, name, price, enabled, created_at
-            FROM dishes
+            FROM meal_dishes
             WHERE restaurant_id = #{restaurantId}
             ORDER BY created_at DESC
             """)
@@ -52,7 +52,7 @@ public interface DishMapper {
      *
      * @return 受影响行数
      */
-    @Insert("INSERT INTO dishes (restaurant_id, name, price) VALUES (#{restaurantId}, #{name}, #{price})")
+    @Insert("INSERT INTO meal_dishes (restaurant_id, name, price) VALUES (#{restaurantId}, #{name}, #{price})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Dish dish);
 
@@ -63,7 +63,7 @@ public interface DishMapper {
      * @param enabled 1 启用，0 停用
      * @return 受影响行数
      */
-    @Update("UPDATE dishes SET enabled = #{enabled} WHERE id = #{id}")
+    @Update("UPDATE meal_dishes SET enabled = #{enabled} WHERE id = #{id}")
     int updateEnabled(@Param("id") Integer id, @Param("enabled") Integer enabled);
 
     /**
@@ -72,6 +72,6 @@ public interface DishMapper {
      * @param id 菜品 ID
      * @return 受影响行数
      */
-    @Delete("DELETE FROM dishes WHERE id = #{id}")
+    @Delete("DELETE FROM meal_dishes WHERE id = #{id}")
     int deleteById(@Param("id") Integer id);
 }

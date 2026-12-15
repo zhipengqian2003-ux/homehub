@@ -67,7 +67,7 @@ const route = useRoute()
 const mode = ref('login')
 const loading = ref(false)
 const error = ref('')
-const form = ref({ username: localStorage.getItem('loginUsername') || '', password: '' })
+const form = ref({ username: localStorage.getItem('videoLoginUsername') || '', password: '' })
 
 async function submit() {
   error.value = ''
@@ -81,12 +81,12 @@ async function submit() {
   if (typeof route.query.redirect === 'string' && route.query.redirect.includes('/call/')) {
     requestWebFullscreen()
   }
-  localStorage.setItem('loginUsername', username)
+  localStorage.setItem('videoLoginUsername', username)
   try {
     const action = mode.value === 'login' ? login : register
     const data = await action(username, form.value.password)
-    localStorage.setItem('token', data.token)
-    localStorage.setItem('user', JSON.stringify(data.user))
+    localStorage.setItem('videoToken', data.token)
+    localStorage.setItem('videoUser', JSON.stringify(data.user))
     router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
   } catch (e) {
     error.value = e.message

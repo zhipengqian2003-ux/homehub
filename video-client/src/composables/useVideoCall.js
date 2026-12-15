@@ -133,6 +133,25 @@ export function useVideoCall() {
     status.value = next
   }
 
+  function syncPeerStatus() {
+    const peers = [...peerConnections.values()]
+    const hasActiveMedia = peers.some(pc => {
+      if (pc.connectionState === 'connected') return true
+      return pc.getReceivers().some(({ track }) =>
+        track && track.readyState === 'live' && !track.muted
+      )
+    })
+
+    if (hasActiveMedia) {
+      errorMessage.value = ''
+      setStatus('connected')
+    } else if (peers.length || remotes.value.length) {
+      setStatus('negotiating')
+    } else if (socket?.readyState === WebSocket.OPEN) {
+      setStatus('waiting')
+    }
+  }
+
   function send(payload) {
     if (socket && socket.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify(payload))
@@ -187,6 +206,8 @@ export function useVideoCall() {
       // 真正的"通话中"以 connectionState === 'connected' 为准。
       const remoteStream = event.streams[0] || new MediaStream([event.track])
       setRemoteStream(peerId, remoteStream)
+      event.track.addEventListener('unmute', syncPeerStatus, { once: true })
+      syncPeerStatus()
     }
 
     pc.oniceconnectionstatechange = () => {
@@ -198,20 +219,19 @@ export function useVideoCall() {
     }
 
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') {
-        setStatus('connected')
-        errorMessage.value = ''
-      } else if (pc.connectionState === 'connecting') {
-        setStatus('negotiating')
-      } else if (pc.connectionState === 'failed') {
+      if (pc.connectionState === 'failed') {
         errorMessage.value =
           errorMessage.value ||
           'P2P 媒体连接失败：请检查两端网络（同一子网直连，或都配置 TURN 中继）。'
         closePeer(peerId)
-        if (!remotes.value.length) setStatus('error')
+        if (!remotes.value.length) {
+          setStatus('error')
+          return
+        }
       } else if (pc.connectionState === 'closed') {
         closePeer(peerId)
       }
+      syncPeerStatus()
     }
 
     if (initiator) {
@@ -247,7 +267,7 @@ export function useVideoCall() {
         target: message.from,
         sdp: { type: answer.type, sdp: answer.sdp }
       })
-      setStatus('negotiating')
+      syncPeerStatus()
     } catch {
       errorMessage.value = '无法接受对方的视频连接'
       closePeer(message.from)
@@ -260,7 +280,7 @@ export function useVideoCall() {
     try {
       await pc.setRemoteDescription(new RTCSessionDescription(message.sdp))
       await flushCandidates(message.from)
-      setStatus('negotiating')
+      syncPeerStatus()
     } catch {
       errorMessage.value = '建立视频连接失败'
     }
@@ -321,12 +341,12 @@ export function useVideoCall() {
         for (const peer of peers) {
           createPeer(peer.id, peer.name, true)
         }
-        setStatus(peers.length ? 'negotiating' : 'waiting')
+        syncPeerStatus()
         break
       }
       case 'peer-joined':
         upsertRemote(message.peer.id, message.peer.name)
-        setStatus('negotiating')
+        syncPeerStatus()
         break
       case 'offer':
         await handleOffer(message)
@@ -339,7 +359,7 @@ export function useVideoCall() {
         break
       case 'peer-left':
         closePeer(message.peerId)
-        if (!remotes.value.length) setStatus('waiting')
+        syncPeerStatus()
         break
       case 'error':
         errorMessage.value = message.message || '信令服务器返回错误'
@@ -439,7 +459,7 @@ export function useVideoCall() {
   }
 
   function connect(room, name) {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('videoToken')
     if (!token) {
       errorMessage.value = '登录已失效，请重新登录'
       setStatus('error')

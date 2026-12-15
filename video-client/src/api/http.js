@@ -14,7 +14,7 @@ export async function request(path, options = {}) {
     headers['Content-Type'] = 'application/json'
   }
 
-  const token = localStorage.getItem('token')
+  const token = localStorage.getItem('videoToken')
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
@@ -30,8 +30,8 @@ export async function request(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
+      localStorage.removeItem('videoToken')
+      localStorage.removeItem('videoUser')
     }
     throw new Error(data?.error || `请求失败（${response.status}）`)
   }

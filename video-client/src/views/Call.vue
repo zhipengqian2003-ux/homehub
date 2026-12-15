@@ -192,7 +192,7 @@ const {
 
 const user = (() => {
   try {
-    return JSON.parse(localStorage.getItem('user') || 'null')
+    return JSON.parse(localStorage.getItem('videoUser') || 'null')
   } catch {
     return null
   }
@@ -263,6 +263,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(noticeTimer)
   setCallPipEnabled(false)
   unlockWebOrientation()
+  exitCallFullscreen()
   hangUp()
 })
 
@@ -433,8 +434,15 @@ async function toggleOrientation() {
   }
 }
 
+function exitCallFullscreen() {
+  if (!document.fullscreenElement) return
+  document.exitFullscreen().catch(() => {})
+}
+
 function leave() {
   hangUp()
+  unlockWebOrientation()
+  exitCallFullscreen()
   router.replace('/')
 }
 </script>

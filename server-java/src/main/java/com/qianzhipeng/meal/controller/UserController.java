@@ -13,15 +13,15 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 用户接口（无需登录）。
  * <ul>
- *     <li>POST /api/meal/user/register、/api/video/user/register</li>
- *     <li>POST /api/meal/user/login、/api/video/user/login</li>
+ *     <li>POST /api/meal/user/register</li>
+ *     <li>POST /api/meal/user/login</li>
  * </ul>
- * 同时注册在两个模块前缀下，方便 meal / video 两个前端各自调用。
+ * meal 系统账户只写入 meal_users。
  * 成功时直接返回 {@code { user, token }}；业务校验失败统一返回 400，
  * 与原 Express 版的 res.status(400) 行为一致。
  */
 @RestController
-@RequestMapping({"/api/meal/user", "/api/video/user"})
+@RequestMapping("/api/meal/user")
 public class UserController {
 
     private final UserService userService;

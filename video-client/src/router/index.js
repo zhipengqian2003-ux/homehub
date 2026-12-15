@@ -36,7 +36,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const token = localStorage.getItem('token')
+  const token = localStorage.getItem('videoToken')
   if (to.meta.noAuth) {
     // 已登录时不再停留在登录页
     return token ? { path: '/' } : true

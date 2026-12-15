@@ -37,7 +37,7 @@ public interface RestaurantMapper {
      */
     @Select("""
             SELECT id, user_id, name, enabled, created_at
-            FROM restaurants
+            FROM meal_restaurants
             WHERE user_id = #{userId} AND enabled = 1
             ORDER BY created_at DESC
             """)
@@ -49,7 +49,7 @@ public interface RestaurantMapper {
      *
      * @return 受影响行数
      */
-    @Insert("INSERT INTO restaurants (user_id, name) VALUES (#{userId}, #{name})")
+    @Insert("INSERT INTO meal_restaurants (user_id, name) VALUES (#{userId}, #{name})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Restaurant restaurant);
 
@@ -60,7 +60,7 @@ public interface RestaurantMapper {
      * @param enabled 1 启用，0 停用
      * @return 受影响行数
      */
-    @Update("UPDATE restaurants SET enabled = #{enabled} WHERE id = #{id}")
+    @Update("UPDATE meal_restaurants SET enabled = #{enabled} WHERE id = #{id}")
     int updateEnabled(@Param("id") Integer id, @Param("enabled") Integer enabled);
 
     /**
@@ -70,6 +70,6 @@ public interface RestaurantMapper {
      * @param id 饭店 ID
      * @return 受影响行数
      */
-    @Delete("DELETE FROM restaurants WHERE id = #{id}")
+    @Delete("DELETE FROM meal_restaurants WHERE id = #{id}")
     int deleteById(@Param("id") Integer id);
 }

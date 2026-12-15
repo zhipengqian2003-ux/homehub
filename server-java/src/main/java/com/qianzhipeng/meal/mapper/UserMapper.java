@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 /**
- * 用户表 {@code users} 的持久层。
+ * meal 用户表 {@code meal_users} 的持久层。
  * 这里只有两条简单 SQL，直接使用 MyBatis 注解；复杂 SQL 可放到 resources/mapper/*.xml。
  */
 @Mapper
@@ -20,7 +20,7 @@ public interface UserMapper {
      * @param username 用户名（已 trim）
      * @return 匹配的用户；不存在时返回 {@code null}
      */
-    @Select("SELECT id, username, password, created_at FROM users WHERE username = #{username} LIMIT 1")
+    @Select("SELECT id, username, password, created_at FROM meal_users WHERE username = #{username} LIMIT 1")
     User findByUsername(@Param("username") String username);
 
     /**
@@ -31,7 +31,7 @@ public interface UserMapper {
      * @param user 用户名与 bcrypt 密码哈希
      * @return 受影响行数
      */
-    @Insert("INSERT INTO users (username, password) VALUES (#{username}, #{password})")
+    @Insert("INSERT INTO meal_users (username, password) VALUES (#{username}, #{password})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(User user);
 }
