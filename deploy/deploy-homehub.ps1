@@ -6,6 +6,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($RemoteRoot -notmatch '^/[A-Za-z0-9._/-]+$') { throw 'RemoteRoot 只能包含路径字符。' }
+$usePasswordVariable = -not [string]::IsNullOrWhiteSpace($env:HOMEHUB_SSH_PASSWORD)
+if ($usePasswordVariable -and -not (Get-Module -ListAvailable -Name Posh-SSH)) {
+    throw '设置了 HOMEHUB_SSH_PASSWORD；请先运行 Install-Module Posh-SSH -Scope CurrentUser。'
+}
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseId = Get-Date -Format 'yyyyMMdd-HHmmss'
 $archivePath = Join-Path $env:TEMP "homehub-release-$releaseId.tar.gz"
@@ -30,10 +35,6 @@ try {
 
 & tar -czf $archivePath -C $repoRoot 'server-java/target/homehub-0.0.1-SNAPSHOT.jar' 'video-client/dist' 'SQL/migrate_dinner_to_homehub.sql'
 if ($LASTEXITCODE -ne 0) { throw '部署文件打包失败。' }
-
-Write-Host "上传发布包到 $sshTarget （SSH 会提示输入密码）..."
-& scp -o StrictHostKeyChecking=accept-new $archivePath "${sshTarget}:$remoteArchive"
-if ($LASTEXITCODE -ne 0) { throw '上传发布包失败。' }
 
 $remoteScript = @'
 set -Eeuo pipefail
@@ -94,8 +95,31 @@ echo "回滚镜像：$java_image_backup 和 $video_image_backup"
 '@
 
 Write-Host '通过 SSH 更新服务器后端和视频前端...'
-$remoteScript | & ssh -tt -o StrictHostKeyChecking=accept-new $sshTarget "bash -s -- $releaseId $RemoteRoot"
-if ($LASTEXITCODE -ne 0) { throw '服务器部署或健康检查失败；服务器备份镜像已保留。' }
+if ($usePasswordVariable) {
+    Import-Module Posh-SSH -ErrorAction Stop
+    $securePassword = ConvertTo-SecureString $env:HOMEHUB_SSH_PASSWORD -AsPlainText -Force
+    $credential = [System.Management.Automation.PSCredential]::new($SshUser, $securePassword)
+    $sshSession = $null
+    try {
+        Set-SCPItem -ComputerName $Server -Credential $credential -Path $archivePath -Destination "$RemoteRoot/backups" -AcceptKey -ErrorAction Stop
+        $sshSession = New-SSHSession -ComputerName $Server -Credential $credential -AcceptKey -ErrorAction Stop
+        $encodedRemoteScript = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remoteScript))
+        $remoteCommand = "printf '%s' '$encodedRemoteScript' | base64 -d | bash -s -- $releaseId $RemoteRoot"
+        $result = Invoke-SSHCommand -SessionId $sshSession.SessionId -Command $remoteCommand -TimeOut 3600 -ErrorAction Stop
+        if ($result.Output) { $result.Output | ForEach-Object { Write-Host $_ } }
+        if ($result.Error) { $result.Error | ForEach-Object { Write-Error $_ } }
+        if ($result.ExitStatus -ne 0) { throw '服务器部署或健康检查失败；服务器备份镜像已保留。' }
+    } finally {
+        if ($sshSession) { Remove-SSHSession -SessionId $sshSession.SessionId | Out-Null }
+        Remove-Variable securePassword, credential -ErrorAction SilentlyContinue
+    }
+} else {
+    Write-Host "上传发布包到 $sshTarget （可使用 SSH 密钥，或由 SSH 提示输入密码）..."
+    & scp -o StrictHostKeyChecking=accept-new $archivePath "${sshTarget}:$remoteArchive"
+    if ($LASTEXITCODE -ne 0) { throw '上传发布包失败。' }
+    $remoteScript | & ssh -tt -o StrictHostKeyChecking=accept-new $sshTarget "bash -s -- $releaseId $RemoteRoot"
+    if ($LASTEXITCODE -ne 0) { throw '服务器部署或健康检查失败；服务器备份镜像已保留。' }
+}
 
 Remove-Item -LiteralPath $archivePath -Force
 Write-Host '部署完成。数据库迁移脚本是一次性操作，本脚本不会重复迁移数据库。'
