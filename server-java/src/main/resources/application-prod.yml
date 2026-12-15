@@ -13,8 +13,10 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
+      # Production MySQL on the small server is configured with max_connections=4.
+      # Keep two connections for the app and leave room for administration/other clients.
+      maximum-pool-size: 2
+      minimum-idle: 1
 
 server:
   servlet:
