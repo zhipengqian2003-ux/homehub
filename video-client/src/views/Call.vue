@@ -18,9 +18,6 @@
 
       <div class="header-actions">
         <button class="ghost-btn" @click="copyInvite">复制邀请</button>
-        <button class="ghost-btn fullscreen-header-btn" @click="toggleFullscreen">
-          {{ fullscreen ? '退出全屏' : '全屏显示' }}
-        </button>
       </div>
     </header>
 
@@ -39,10 +36,16 @@
             <span class="stage-name">{{ activeRemote.name }}</span>
             <span v-if="remotes.length > 1" class="stage-count">{{ activeRemoteIndex + 1 }} / {{ remotes.length }}</span>
           </div>
-          <button class="icon-btn stage-fullscreen-btn" :aria-label="fullscreen ? '退出全屏' : '全屏显示'" @click="toggleFullscreen">
-            <span aria-hidden="true">⛶</span>
-            <span class="fullscreen-label">{{ fullscreen ? '退出全屏' : '全屏' }}</span>
-          </button>
+          <div class="stage-actions">
+            <button v-if="fullscreen" class="icon-btn orientation-floating" :aria-label="orientationActionLabel" @click="toggleOrientation">
+              <span aria-hidden="true">↻</span>
+              <span>{{ orientationActionLabel }}</span>
+            </button>
+            <button class="icon-btn stage-fullscreen-btn" :aria-label="fullscreen ? '退出全屏' : '全屏显示'" @click="toggleFullscreen">
+              <span aria-hidden="true">⛶</span>
+              <span class="fullscreen-label">{{ fullscreen ? '退出全屏' : '全屏' }}</span>
+            </button>
+          </div>
         </div>
         <div v-if="!activeRemote.stream" class="stage-loading">
           <span class="loading-orb"></span>
@@ -132,10 +135,6 @@
       <button class="control switch-camera-control" :disabled="!localStream || cameraSwitching" aria-label="切换前后摄像头" @click="switchCameraView">
         <span class="control-icon"><AppIcon name="switch" /></span>
         <span class="control-label">{{ cameraSwitching ? '切换中' : '切换镜头' }}</span>
-      </button>
-      <button class="control orientation-control" :aria-label="orientationActionLabel" @click="toggleOrientation">
-        <span class="control-icon"><AppIcon name="switch" /></span>
-        <span class="control-label">{{ orientationActionLabel }}</span>
       </button>
       <button class="control hangup" @click="leave">
         <span class="control-icon"><AppIcon name="phone" /></span>
@@ -1272,10 +1271,6 @@ function leave() {
     font-size: 11px;
   }
 
-  .fullscreen-header-btn {
-    display: none;
-  }
-
   .call-stage {
     padding: 0;
   }
@@ -1370,10 +1365,6 @@ function leave() {
     display: flex;
   }
 
-  .orientation-control {
-    display: flex;
-  }
-
   .control-icon {
     width: 46px;
     height: 46px;
@@ -1389,6 +1380,23 @@ function leave() {
 
   .chrome-hidden .controls {
     transform: translateY(115%);
+  }
+}
+
+.stage-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.orientation-floating {
+  display: none;
+}
+
+@media (pointer: coarse) and (hover: none) {
+  .call-page.fullscreen .orientation-floating {
+    display: inline-flex;
   }
 }
 
