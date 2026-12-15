@@ -1,5 +1,5 @@
 <template>
-  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode, 'remote-portrait': remotePortrait }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
+  <div ref="callPage" class="call-page" :class="{ fullscreen, 'chrome-hidden': !controlsVisible, 'pip-mode': pipMode, 'remote-portrait': remotePortrait, 'self-promoted': selfPromoted }" @pointermove="revealChrome" @pointerdown="revealChrome" @touchstart.passive="revealChrome" @keydown="revealChrome">
     <header class="call-header">
       <router-link class="call-brand" to="/" aria-label="HomeHub 视频首页">
         <span class="call-brand-mark"><AppIcon name="video" /></span>
@@ -26,7 +26,13 @@
 
     <main class="call-stage">
       <section v-if="activeRemote" class="remote-stage" aria-label="对方视频画面">
-        <MediaVideo :key="activeRemote.id" :stream="activeRemote.stream" @loadedmetadata="onRemoteVideoMetadata" />
+        <MediaVideo
+          :key="selfPromoted ? 'local-main-video' : activeRemote.id"
+          :stream="selfPromoted ? localStream : activeRemote.stream"
+          :muted="selfPromoted"
+          :class="{ 'self-main-video': selfPromoted, 'rear-camera': selfPromoted && cameraFacingMode === 'environment' }"
+          @loadedmetadata="onRemoteVideoMetadata"
+        />
         <div class="stage-topline">
           <div class="stage-person">
             <span class="live-indicator"></span>
@@ -60,18 +66,18 @@
 
         <div
           class="self-preview"
-          :class="{ 'camera-disabled': !cameraEnabled, 'rear-camera': cameraFacingMode === 'environment', dragging: previewDragging }"
+          :class="{ 'camera-disabled': !selfPromoted && !cameraEnabled, 'rear-camera': !selfPromoted && cameraFacingMode === 'environment', 'remote-preview': selfPromoted, dragging: previewDragging }"
           :style="previewPositionStyle"
           @pointerdown="startPreviewDrag"
           @pointermove="movePreviewDrag"
           @pointerup="endPreviewDrag"
           @pointercancel="endPreviewDrag"
-          @click.stop="openSelfViewer"
+          @click.stop="onPreviewClick"
           @dblclick.stop.prevent
         >
-          <MediaVideo :stream="localStream" muted recover-stalled />
-          <div v-if="!cameraEnabled" class="self-camera-off">摄像头已关闭</div>
-          <span class="self-name">我 · {{ displayName }}</span>
+          <MediaVideo :key="selfPromoted ? activeRemote.id : 'local-preview'" :stream="selfPromoted ? activeRemote.stream : localStream" muted :recover-stalled="!selfPromoted" />
+          <div v-if="!selfPromoted && !cameraEnabled" class="self-camera-off">摄像头已关闭</div>
+          <span class="self-name">{{ selfPromoted ? activeRemote.name : `我 · ${displayName}` }}</span>
         </div>
       </section>
 
@@ -153,6 +159,7 @@ import AppIcon from '../components/AppIcon.vue'
 import MediaVideo from '../components/MediaVideo.vue'
 import { useVideoCall } from '../composables/useVideoCall'
 import { setCallPipEnabled } from '../native/callPip'
+import { lockWebLandscape, unlockWebOrientation } from '../utils/webFullscreen'
 
 const props = defineProps({
   room: {
@@ -200,6 +207,7 @@ const previewPosition = ref(null)
 const previewDragging = ref(false)
 const selfViewerOpen = ref(false)
 const remotePortrait = ref(false)
+const selfPromoted = ref(false)
 const activeRemote = computed(() =>
   remotes.value.find(remote => remote.id === selectedRemoteId.value) || remotes.value[0] || null
 )
@@ -208,6 +216,7 @@ const activeRemoteIndex = computed(() =>
 )
 watch(() => activeRemote.value?.id, () => {
   remotePortrait.value = false
+  selfPromoted.value = false
 })
 const previewPositionStyle = computed(() => previewPosition.value
   ? { left: `${previewPosition.value.left}px`, top: `${previewPosition.value.top}px`, right: 'auto', bottom: 'auto' }
@@ -242,6 +251,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(chromeTimer)
   window.clearTimeout(noticeTimer)
   setCallPipEnabled(false)
+  unlockWebOrientation()
   hangUp()
 })
 
@@ -332,6 +342,15 @@ function closeSelfViewer() {
   selfViewerOpen.value = false
 }
 
+function onPreviewClick() {
+  const mobileLayout = window.matchMedia?.('(max-width: 640px)').matches
+  if (mobileLayout && activeRemote.value) {
+    selfPromoted.value = !selfPromoted.value
+    return
+  }
+  openSelfViewer()
+}
+
 function handleSelfViewerKey(event) {
   if (event.key === 'Escape' && selfViewerOpen.value) closeSelfViewer()
 }
@@ -365,6 +384,7 @@ async function toggleFullscreen() {
       await document.exitFullscreen()
     } else if (callPage.value?.requestFullscreen) {
       await callPage.value.requestFullscreen()
+      lockWebLandscape()
     } else {
       showNotice('当前浏览器不支持全屏显示')
     }
@@ -750,6 +770,18 @@ function leave() {
 .self-preview.rear-camera :deep(.media-video),
 .waiting-self.rear-camera :deep(.media-video) {
   transform: none;
+}
+
+.self-preview.remote-preview :deep(.media-video) {
+  transform: none;
+}
+
+.self-promoted .remote-stage :deep(.media-video.self-main-video) {
+  object-fit: contain;
+}
+
+.self-promoted .remote-stage :deep(.media-video.self-main-video:not(.rear-camera)) {
+  transform: scaleX(-1);
 }
 
 .self-name,
