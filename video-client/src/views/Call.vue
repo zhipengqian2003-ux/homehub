@@ -1394,10 +1394,8 @@ function leave() {
   display: none;
 }
 
-@media (pointer: coarse) and (hover: none) {
-  .call-page.fullscreen .orientation-floating {
-    display: inline-flex;
-  }
+.call-page.fullscreen .orientation-floating {
+  display: inline-flex;
 }
 
 @media (max-width: 390px) {
