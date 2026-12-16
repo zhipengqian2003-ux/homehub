@@ -5,13 +5,12 @@
 HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套后端与账号体系：
 
 - 📹 **视频通话**：基于 WebRTC 的 P2P 视频通话，两端输入相同房间号即可互通，支持网页与 Android App（Capacitor）。
-- 🍜 **晚餐抽奖**：饭店 / 菜品管理、体重记录、随机抽奖，帮你决定「今晚吃什么」。
 
 ## ✨ 快速访问
 
 | 入口 | 地址 |
 | --- | --- |
-| 🌐 视频通话（网页） | <https://qianzhipeng.online/video/> |
+| 🌐 视频通话（网页） | <https://qianzhipeng.online/video> |
 | 📱 Android App | ⬇️ [下载 APK](https://github.com/zhipengqian2003-ux/homehub/releases) |
 
 > 网页端打开上面的链接，登录后输入相同房间号即可通话；APK 安装后的行为与网页端一致。
