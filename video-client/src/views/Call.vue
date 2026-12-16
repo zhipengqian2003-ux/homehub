@@ -350,8 +350,10 @@ function showNotice(text) {
 }
 
 async function copyInvite() {
-  const href = router.resolve({ name: 'Home', query: { room: props.room } }).href
-  const url = `${location.origin}${href}`
+  const webBase = (import.meta.env.VITE_WEB_BASE_URL || '').trim().replace(/\/+$/, '')
+  const url = webBase
+    ? `${webBase}/?room=${encodeURIComponent(props.room)}`
+    : `${location.origin}${router.resolve({ name: 'Home', query: { room: props.room } }).href}`
   try {
     await navigator.clipboard.writeText(url)
     showNotice('邀请链接已复制')

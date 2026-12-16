@@ -22,13 +22,6 @@ const routes = [
 
 // Web 部署时 base 为 /video/；打进 Capacitor APK 时为 /（见 vite.config.js 的 VITE_BASE_PATH）
 const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
-const configuredAndroidRoom = import.meta.env.MODE === 'capacitor'
-  ? String(import.meta.env.VITE_ANDROID_DEFAULT_ROOM || '').trim()
-  : ''
-const androidDefaultRoom = /^[A-Za-z0-9_-]{1,64}$/.test(configuredAndroidRoom)
-  ? configuredAndroidRoom
-  : ''
-let openedAndroidDefaultRoom = false
 
 const router = createRouter({
   history: createWebHistory(base || '/'),
@@ -42,14 +35,6 @@ router.beforeEach((to) => {
     return token ? { path: '/' } : true
   }
   if (!token) return { path: '/login', query: { redirect: to.fullPath } }
-
-  // APK only: open the configured room once on app startup. Returning home after
-  // leaving a call should still show the room entry screen.
-  if (androidDefaultRoom && to.path === '/' && !openedAndroidDefaultRoom) {
-    openedAndroidDefaultRoom = true
-    return { name: 'Call', params: { room: androidDefaultRoom } }
-  }
-
   return true
 })
 

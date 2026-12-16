@@ -66,7 +66,7 @@ src/
 | `API_PREFIX` | dev / prod 均 `/homehub` | **统一外层前缀**，与后端 `context-path` 一致；video 接口为 `${API_PREFIX}/api/video`，信令为 `${API_PREFIX}/api/ws` |
 | `VITE_WS_BASE_URL` | 同源 `${API_PREFIX}` | 可选，跨域部署时指定信令基址（代码会再拼 `/api/ws`），例如 `wss://example.com/homehub` |
 | `VITE_ICE_SERVERS` | 公共 STUN | JSON 数组，可追加 TURN |
-| `VITE_ANDROID_DEFAULT_ROOM` | 空 | 仅 APK 生效。填入房间号后，已登录用户启动 App 会自动进入该房间；留空时显示房间输入页。网页端忽略此值，可直接访问 `/video/call/<房间号>` |
+| `VITE_WEB_BASE_URL` | 空 | 复制邀请链接时使用的外网 Web 地址，例如 `https://example.com/video`。APK 页面源是 `localhost`，必须设置才能生成可分享的外网链接；网页端留空即可用 `location.origin` |
 
 用户名、昵称和最近使用的房间号会保存在当前浏览器/App 的本地存储中；密码不由应用明文保存，可使用系统密码管理器记住。
 
