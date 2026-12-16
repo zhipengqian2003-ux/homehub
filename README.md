@@ -11,14 +11,14 @@ HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套
 | 入口 | 地址 |
 | --- | --- |
 | 🌐 视频通话（网页） | <https://qianzhipeng.online/video> |
-| 📱 Android App | ⬇️ [下载 APK](https://github.com/zhipengqian2003-ux/homehub/releases) |
+| 📱 Android App | ⬇️ [下载 APK](https://github.com//zhipengqian2003-ux/homehub/releases/download/v1.0.0/video.apk) |
 
 > 网页端打开上面的链接，登录后输入相同房间号即可通话；APK 安装后的行为与网页端一致。
 
 ## 📱 下载 Android APK
 
 <!-- APK 链接占位：把 APK 上传到 GitHub Releases 后，替换下面 href 为具体资产地址，
-     例如 https://github.com/zhipengqian2003-ux/homehub/releases/latest/download/homehub-video.apk -->
+     例如 https://github.com//zhipengqian2003-ux/homehub/releases/download/v1.0.0/video.apk -->
 
 <p align="center">
   <a href="https://github.com/zhipengqian2003-ux/homehub/releases">
@@ -28,28 +28,11 @@ HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套
 
 ## 📷 界面预览
 
-<!-- 图片占位 1：视频通话界面截图。
-     请把下面的 src 替换成你的实际图片，例如 docs/images/video-call.png -->
-<p align="center">
-  <img src="https://placehold.co/760x440?text=视频通话界面截图" alt="视频通话界面截图" width="72%" />
-</p>
-
-<!-- 图片占位 2：晚餐抽奖界面截图。
-     请把下面的 src 替换成你的实际图片，例如 docs/images/meal-lottery.png -->
-<p align="center">
-  <img src="https://placehold.co/760x440?text=晚餐抽奖界面截图" alt="晚餐抽奖界面截图" width="72%" />
-</p>
-
-<!-- 图片占位 3：Android App 手机端截图。
-     请把下面的 src 替换成你的实际图片，例如 docs/images/android-app.png -->
-<p align="center">
-  <img src="https://placehold.co/360x760?text=Android%20App%20截图" alt="Android App 截图" width="34%" />
-</p>
+![img.png](img.png)
 
 ## 🧩 功能特性
 
 - **视频通话**：房间号即连即通、前后摄像头切换、横屏 / 全屏、复制邀请链接（带房间号）
-- **晚餐抽奖**：饭店与菜品管理、体重记录、随机抽取「今晚吃什么」
 - **统一账号**：JWT 登录 + bcrypt 密码哈希，`meal` 与 `video` 各自独立用户表
 - **多端**：Web 网页 + Android APK（Capacitor），API 与信令统一走 HTTPS / WSS
 
@@ -59,7 +42,6 @@ HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套
 | --- | --- |
 | 后端 `server-java` | Java 25 · Spring Boot 4 · MyBatis · MySQL 8 · JWT · WebSocket |
 | 视频前端 `video-client` | Vue 3 · Vite · WebRTC · Capacitor（Android） |
-| 抽奖前端 `client` | Vue 3 · Vite |
 | 部署 `deploy` | PowerShell + SSH + Docker Compose |
 
 ## 📁 目录结构
@@ -68,7 +50,6 @@ HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套
 HomeHub
 ├── server-java/    # 后端（meal + video，Spring Boot 单体，一个 jar 一个端口）
 ├── video-client/   # 视频通话前端（Web + Android APK）
-├── client/         # 晚餐抽奖前端（Web）
 ├── SQL/            # 一次性数据库迁移脚本（dinner → homehub）
 └── deploy/         # 生产部署脚本（构建 + SSH 上传 + 健康检查）
 ```
@@ -87,10 +68,6 @@ cd ../video-client
 npm install
 npm run dev
 
-# 3.（可选）启动晚餐抽奖前端（默认 5173）
-cd ../client
-npm install
-npm run dev
 ```
 
 ## 📦 部署
