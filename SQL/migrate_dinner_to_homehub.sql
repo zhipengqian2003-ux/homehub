@@ -4,14 +4,6 @@
 -- it does not drop dinner or copy meal credentials into video.
 CREATE DATABASE IF NOT EXISTS `homehub` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
-ALTER TABLE `dinner`.`dishes` DROP FOREIGN KEY `dishes_ibfk_1`;
-ALTER TABLE `dinner`.`restaurants` DROP FOREIGN KEY `restaurants_ibfk_1`;
-
-RENAME TABLE
-  `dinner`.`users` TO `homehub`.`meal_users`,
-  `dinner`.`restaurants` TO `homehub`.`meal_restaurants`,
-  `dinner`.`dishes` TO `homehub`.`meal_dishes`;
-
 ALTER TABLE `homehub`.`meal_restaurants`
   ADD CONSTRAINT `fk_meal_restaurant_user` FOREIGN KEY (`user_id`) REFERENCES `meal_users`(`id`) ON DELETE CASCADE;
 ALTER TABLE `homehub`.`meal_dishes`
