@@ -33,7 +33,7 @@ HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套
 ## 🧩 功能特性
 
 - **视频通话**：房间号即连即通、前后摄像头切换、横屏 / 全屏、复制邀请链接（带房间号）
-- **统一账号**：JWT 登录 + bcrypt 密码哈希，`meal` 与 `video` 各自独立用户表
+- **统一账号**：JWT 登录 + bcrypt 密码哈希，`video` 独立用户表
 - **多端**：Web 网页 + Android APK（Capacitor），API 与信令统一走 HTTPS / WSS
 
 ## 🏗️ 技术栈
@@ -48,7 +48,7 @@ HomeHub 是给家庭 / 小圈子自用的服务，两个子系统共用同一套
 
 ```
 HomeHub
-├── server-java/    # 后端（meal + video，Spring Boot 单体，一个 jar 一个端口）
+├── server-java/    # 后端（video，Spring Boot 单体，一个 jar 一个端口）
 ├── video-client/   # 视频通话前端（Web + Android APK）
 ├── SQL/            # 一次性数据库迁移脚本（dinner → homehub）
 └── deploy/         # 生产部署脚本（构建 + SSH 上传 + 健康检查）
