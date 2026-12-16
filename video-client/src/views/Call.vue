@@ -152,7 +152,7 @@ import AppIcon from '../components/AppIcon.vue'
 import MediaVideo from '../components/MediaVideo.vue'
 import { useVideoCall } from '../composables/useVideoCall'
 import { setCallPipEnabled } from '../native/callPip'
-import { requestWebFullscreen, unlockWebOrientation } from '../utils/webFullscreen'
+import { unlockWebOrientation } from '../utils/webFullscreen'
 
 const props = defineProps({
   room: {
@@ -219,7 +219,6 @@ let chromeTimer = null
 let previewDragState = null
 
 onMounted(() => {
-  requestWebFullscreen()
   window.addEventListener('homehub-pip-change', onPipChange)
   window.addEventListener('pointermove', revealChrome)
   window.addEventListener('keydown', revealChrome)
@@ -351,7 +350,7 @@ function showNotice(text) {
 }
 
 async function copyInvite() {
-  const href = router.resolve({ name: 'Call', params: { room: props.room } }).href
+  const href = router.resolve({ name: 'Home', query: { room: props.room } }).href
   const url = `${location.origin}${href}`
   try {
     await navigator.clipboard.writeText(url)

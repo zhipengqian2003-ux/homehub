@@ -50,12 +50,13 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { requestWebFullscreen } from '../utils/webFullscreen'
 import { getVideoProfile, saveVideoProfile } from '../api/user'
 
 const router = useRouter()
+const route = useRoute()
 
 const user = (() => {
   try {
@@ -73,10 +74,12 @@ const joining = ref(false)
 const error = ref('')
 
 onMounted(async () => {
+  const invitedRoom = String(route.query.room || '').trim()
+  if (invitedRoom) room.value = invitedRoom
   try {
     const profile = await getVideoProfile()
     name.value = profile.nickname || username
-    room.value = profile.roomId || ''
+    if (!room.value) room.value = profile.roomId || ''
     if (!room.value) randomRoom()
     localStorage.setItem('videoName', name.value)
   } catch (e) {

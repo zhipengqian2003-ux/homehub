@@ -106,9 +106,16 @@ if ($usePasswordVariable) {
         $encodedRemoteScript = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remoteScript))
         $remoteCommand = "printf '%s' '$encodedRemoteScript' | base64 -d | bash -s -- $releaseId $RemoteRoot"
         $result = Invoke-SSHCommand -SessionId $sshSession.SessionId -Command $remoteCommand -TimeOut 3600 -ErrorAction Stop
+        if ($result.ExitStatus -ne 0) {
+            if ($result.Output) { $result.Output | ForEach-Object { Write-Host $_ } }
+            if ($result.Error) { $result.Error | ForEach-Object { Write-Host $_ } }
+            throw '服务器部署或健康检查失败；服务器备份镜像已保留。'
+        }
         if ($result.Output) { $result.Output | ForEach-Object { Write-Host $_ } }
-        if ($result.Error) { $result.Error | ForEach-Object { Write-Error $_ } }
-        if ($result.ExitStatus -ne 0) { throw '服务器部署或健康检查失败；服务器备份镜像已保留。' }
+        # Docker Compose writes its progress display to stderr even on success.
+        # Posh-SSH reports that stream as Error, so display it without treating
+        # it as a PowerShell error when the remote exit status is zero.
+        if ($result.Error) { $result.Error | ForEach-Object { Write-Host $_ } }
     } finally {
         if ($sshSession) { Remove-SSHSession -SessionId $sshSession.SessionId | Out-Null }
         Remove-Variable securePassword, credential -ErrorAction SilentlyContinue
